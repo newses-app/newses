@@ -70,8 +70,14 @@ const politeFake = () => {
 let polite: ReturnType<typeof politeFake>;
 let ops: { recordFetch: Mock<OpsRecorder['recordFetch']> };
 
-const network = (allowPrivateNetworks: boolean) =>
-  new PluginNetwork({ polite, ops, allowPrivateNetworks, userAgent: 'Newses/test' });
+const network = (allowPrivateNetworks: boolean, trustedHosts?: string[]) =>
+  new PluginNetwork({
+    polite,
+    ops,
+    allowPrivateNetworks,
+    ...(trustedHosts && { trustedHosts }),
+    userAgent: 'Newses/test',
+  });
 
 const approved = (host: string) => host === '127.0.0.1';
 const never = new AbortController().signal;
@@ -147,6 +153,24 @@ describe('PluginNetwork', () => {
     expect(ops.recordFetch).toHaveBeenLastCalledWith(
       expect.objectContaining({ host: 'localhost', outcome: 'blocked' }),
     );
+  });
+
+  it('reaches private addresses of the hosts the operator trusts, once approved', async () => {
+    const port = new URL(origin).port;
+    const trusting = network(false, ['localhost', '127.0.0.1']);
+    const byName = trusting.fetchFor('digest', (host) => host === 'localhost', never);
+    expect((await byName(`http://localhost:${port}/api/chat`)).status).toBe(200);
+    const literal = trusting.fetchFor('digest', approved, never);
+    expect((await literal(`${origin}/api/show`)).status).toBe(200);
+    expect(received.map((r) => r.url)).toEqual(['/api/chat', '/api/show']);
+    // Trusted, but not approved for this plugin.
+    await expect(trusting.fetchFor('other', () => false, never)(`${origin}/x`)).rejects.toThrow(
+      '127.0.0.1 is not approved for the plugin other',
+    );
+    // Approved, but not trusted: still guarded.
+    const untrusted = network(false, ['ollama']).fetchFor('digest', approved, never);
+    await expect(untrusted(`${origin}/x`)).rejects.toThrow('127.0.0.1 is a private address');
+    expect(received).toHaveLength(2);
   });
 
   it('returns redirects instead of following them', async () => {

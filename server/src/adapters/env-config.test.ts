@@ -25,6 +25,7 @@ describe('loadConfig', () => {
       mail: null,
       fetchAllowPrivateNetworks: false,
       push: { trustedHosts: [], distributorUrl: null, tokens: new Map() },
+      plugins: { trustedHosts: [] },
       appSecret: APP_SECRET,
       bootstrapAdmin: null,
     });
@@ -179,6 +180,16 @@ describe('loadConfig', () => {
     });
     expect(() => loadConfig({ ...base, PUSH_DISTRIBUTOR_URL: 'http://ntfy.example.com' })).toThrow(
       /PUSH_DISTRIBUTOR_URL/,
+    );
+  });
+
+  it('parses the hosts plugins may reach on private networks, refusing ports', () => {
+    const base = { DATABASE_URL: 'postgres://db/app', APP_SECRET };
+    expect(loadConfig({ ...base, PLUGIN_TRUSTED_HOSTS: 'Ollama, llm.lan' }).plugins).toEqual({
+      trustedHosts: ['ollama', 'llm.lan'],
+    });
+    expect(() => loadConfig({ ...base, PLUGIN_TRUSTED_HOSTS: 'ollama:11434' })).toThrow(
+      /PLUGIN_TRUSTED_HOSTS/,
     );
   });
 

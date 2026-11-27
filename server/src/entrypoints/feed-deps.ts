@@ -148,6 +148,7 @@ export function createProcessPlugins(args: {
     ops: args.ops,
     polite: args.polite,
     allowPrivateNetworks: args.config.fetchAllowPrivateNetworks,
+    trustedHosts: args.config.plugins.trustedHosts,
     userAgent: userAgentFor(args.config.version),
     publicUrl: args.config.publicUrl,
   });

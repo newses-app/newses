@@ -73,6 +73,13 @@ export interface AppConfig {
     /** ntfy access tokens the server publishes with, by host (lower case), where that needs an account. */
     tokens: Map<string, string>;
   };
+  plugins: {
+    /**
+     * Hosts plugins may reach on private networks, once approved for a plugin, without opening
+     * feeds to them (a self-hosted model server on the LAN or the Docker network).
+     */
+    trustedHosts: string[];
+  };
   /** Root of the keys that encrypt stored secrets and sign tokens; changing it voids them. */
   appSecret: string;
   /** Creates this admin on startup when the database has no users. */

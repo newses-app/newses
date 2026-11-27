@@ -304,6 +304,8 @@ export function createPluginHost(deps: {
   ops: Pick<OpsRecorder, 'recordFetch' | 'recordJob'> | null;
   polite: Pick<PoliteFetcher, 'request'>;
   allowPrivateNetworks: boolean | string[];
+  /** Hosts whose requests may reach private addresses, approved hosts only. */
+  trustedHosts?: string[];
   userAgent: string;
   /** Origin of published feed URLs in events; null leaves them out. */
   publicUrl: string | null;
@@ -320,6 +322,7 @@ export function createPluginHost(deps: {
     polite: deps.polite,
     ops: deps.ops,
     allowPrivateNetworks: deps.allowPrivateNetworks,
+    trustedHosts: deps.trustedHosts ?? [],
     userAgent: deps.userAgent,
   });
   const runner = new PluginRunner({

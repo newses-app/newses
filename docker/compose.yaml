@@ -17,6 +17,7 @@ x-app: &app
     SOURCE_URL: ${SOURCE_URL:-}
     TRUST_PROXY: ${TRUST_PROXY:-false}
     FETCH_ALLOW_PRIVATE_NETWORKS: ${FETCH_ALLOW_PRIVATE_NETWORKS:-}
+    PLUGIN_TRUSTED_HOSTS: ${PLUGIN_TRUSTED_HOSTS:-}
     # The ntfy profile's distributor: the Android app suggests it, and it may be on the LAN.
     PUSH_DISTRIBUTOR_URL: ${NTFY_HOST:+https://${NTFY_HOST:-}}
     PUSH_TRUSTED_HOSTS: ${NTFY_HOST:-}

@@ -4,6 +4,7 @@ import { sourceAt } from '@newses/shared/release';
 // The image and the Lambda bundles carry it; forks name their own repository there.
 import rootPackage from '../../../package.json' with { type: 'json' };
 import type { AppConfig } from '../core/config.ts';
+import { isHostName } from '../core/plugins/settings.ts';
 
 const schema = z
   .object({
@@ -46,6 +47,16 @@ const schema = z
           .map((s) => s.trim().toLowerCase())
           .filter(Boolean),
       ),
+    PLUGIN_TRUSTED_HOSTS: z
+      .string()
+      .default('')
+      .transform((v) =>
+        v
+          .split(',')
+          .map((s) => s.trim().toLowerCase())
+          .filter(Boolean),
+      )
+      .refine((hosts) => hosts.every(isHostName), 'comma-separated host names, without ports'),
     PUSH_DISTRIBUTOR_URL: z
       .url({ protocol: /^https$/ })
       .transform((v) => v.replace(/\/+$/, ''))
@@ -185,6 +196,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       distributorUrl: e.PUSH_DISTRIBUTOR_URL ?? null,
       tokens: e.PUSH_TOKENS,
     },
+    plugins: { trustedHosts: e.PLUGIN_TRUSTED_HOSTS },
     appSecret: e.APP_SECRET,
     bootstrapAdmin:
       e.ADMIN_LOGIN && e.ADMIN_PASSWORD

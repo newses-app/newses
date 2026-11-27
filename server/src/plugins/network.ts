@@ -11,6 +11,11 @@ export interface PluginNetworkOptions {
   ops: Pick<OpsRecorder, 'recordFetch'> | null;
   /** Private addresses plugins may reach, as for feeds; blocked by default. */
   allowPrivateNetworks?: boolean | string[];
+  /**
+   * Hosts the operator trusts on private networks (`PLUGIN_TRUSTED_HOSTS`), such as a model
+   * server on the Docker network: requests to them skip the address guard, once approved.
+   */
+  trustedHosts?: readonly string[];
   userAgent: string;
 }
 
@@ -23,7 +28,7 @@ interface Outgoing {
 /**
  * Plugins' requests to remote hosts: through the polite fetcher's per-host limits and pauses,
  * only to hosts approved for the plugin, never to private addresses unless the operator allows
- * them, without following redirects. Each request gets a client span, the outbound metrics, and
+ * them (for every host, or for the hosts it trusts), without following redirects. Each request gets a client span, the outbound metrics, and
  * the per-host statistics (purpose `plugin`). No trace context is sent.
  */
 export class PluginNetwork {
@@ -31,6 +36,8 @@ export class PluginNetwork {
   readonly #ops: Pick<OpsRecorder, 'recordFetch'> | null;
   readonly #isAllowed: (address: string) => boolean;
   readonly #agent: Agent;
+  readonly #trusted: ReadonlySet<string>;
+  readonly #trustedAgent: Agent;
   readonly #userAgent: string;
 
   constructor(options: PluginNetworkOptions) {
@@ -38,6 +45,8 @@ export class PluginNetwork {
     this.#ops = options.ops;
     this.#isAllowed = addressFilter(options.allowPrivateNetworks);
     this.#agent = new Agent({ connect: { lookup: guardedLookup(this.#isAllowed) } });
+    this.#trusted = new Set(options.trustedHosts);
+    this.#trustedAgent = new Agent();
     this.#userAgent = options.userAgent;
   }
 
@@ -60,15 +69,17 @@ export class PluginNetwork {
       const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
       if (!isApproved(host))
         throw new TypeError(`${host} is not approved for the plugin ${pluginId}`);
+      const trusted = this.#trusted.has(host);
       // IP literals skip DNS lookup, so check them here.
-      if (isIP(host) && !this.#isAllowed(host)) throw new TypeError(`${host} is a private address`);
-      return this.#send(pluginId, host, url, request, signal);
+      if (!trusted && isIP(host) && !this.#isAllowed(host))
+        throw new TypeError(`${host} is a private address`);
+      return this.#send(pluginId, host, url, request, signal, trusted);
     };
     return pluginFetch;
   }
 
   async close(): Promise<void> {
-    await this.#agent.close();
+    await Promise.all([this.#agent.close(), this.#trustedAgent.close()]);
   }
 
   #send(
@@ -77,6 +88,7 @@ export class PluginNetwork {
     url: URL,
     init: RequestInit,
     signal: AbortSignal,
+    trusted: boolean,
   ): Promise<Response> {
     const method = (init.method ?? 'GET').toUpperCase();
     return withSpan(
@@ -108,7 +120,7 @@ export class PluginNetwork {
                 headers,
                 redirect: 'manual',
                 signal: AbortSignal.any(signals),
-                dispatcher: this.#agent,
+                dispatcher: trusted ? this.#trustedAgent : this.#agent,
               }),
             pauseSeconds,
           );
