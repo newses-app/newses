@@ -26,12 +26,26 @@ export interface FormField {
   default: unknown;
   /** A list's item properties: text, multi-line text, URLs, booleans, selects, or numbers. */
   item: FormField[];
+  /** Shown only while each setting named has one of the values given; null when always. */
+  shownWhen: Record<string, (string | boolean)[]> | null;
 }
 
 type Schema = Record<string, unknown>;
 
 const isSchema = (value: unknown): value is Schema =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** A `shownWhen` mark as the form reads it: setting names and their values, or null. */
+function conditionOf(mark: unknown): Record<string, (string | boolean)[]> | null {
+  if (!isSchema(mark)) return null;
+  const condition: Record<string, (string | boolean)[]> = {};
+  for (const [name, values] of Object.entries(mark))
+    if (Array.isArray(values))
+      condition[name] = values.filter(
+        (v): v is string | boolean => typeof v === 'string' || typeof v === 'boolean',
+      );
+  return Object.keys(condition).length > 0 ? condition : null;
+}
 
 /** The schema itself, or the one a nullable `anyOf` wraps. */
 function unwrapNull(schema: Schema): { schema: Schema; nullable: boolean } {
@@ -57,6 +71,7 @@ function field(name: string, raw: Schema, required: boolean, nested: boolean): F
     integer: schema.type === 'integer',
     default: schema.default,
     item: [],
+    shownWhen: nested ? null : conditionOf(marks.shownWhen),
   };
   if (schema.type === 'boolean') return { ...base, kind: 'boolean' };
   if (schema.type === 'number' || schema.type === 'integer') return { ...base, kind: 'number' };
@@ -88,6 +103,19 @@ function objectFields(schema: Schema, nested: boolean): FormField[] | null {
 /** The fields of a scope's settings, in the plugin's order; none for a scope without settings. */
 export const formFields = (schema: Schema | null): FormField[] =>
   (schema && objectFields(schema, false)) ?? [];
+
+/**
+ * The fields the form shows with these values: those without a condition, and those whose
+ * settings named each have one of the values given. Hidden fields keep their values.
+ */
+export const visibleFields = (fields: FormField[], values: Record<string, unknown>): FormField[] =>
+  fields.filter(
+    (f) =>
+      !f.shownWhen ||
+      Object.entries(f.shownWhen).every(([name, allowed]) =>
+        allowed.includes(values[name] as string | boolean),
+      ),
+  );
 
 /**
  * A plugin's message in `locale`, else in its language without a region, else in English, else

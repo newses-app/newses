@@ -8,6 +8,8 @@ export interface SettingsField {
   multiline: boolean;
   /** Some of the user's feeds, by subscription id. */
   feeds: boolean;
+  /** Shown in forms only while the settings named have one of the values given. */
+  shownWhen?: Readonly<Record<string, readonly (string | boolean)[]>>;
 }
 
 /** A plugin's settings for one scope, as the core needs them: its fields, and a check. */
@@ -15,7 +17,8 @@ export interface SettingsSpec {
   readonly fields: ReadonlyMap<string, SettingsField>;
   /**
    * The settings as JSON Schema (draft 2020-12, as input), for forms: each top-level property
-   * carries its marks as `newses` (`secret`, `url`, `multiline`); secrets have no default.
+   * carries its marks as `newses` (`secret`, `url`, `multiline`, `feeds`, `shownWhen`); secrets
+   * have no default.
    */
   readonly jsonSchema: Readonly<Record<string, unknown>>;
   /** The settings the plugin's schema makes of `values`, or what is wrong with them. */

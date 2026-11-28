@@ -2,7 +2,7 @@ import type { Plugin, PluginsResponse, PluginSettingsState, Subscription } from 
 import { QueryClient } from '@tanstack/vue-query';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { VAutocomplete, VCombobox, VSwitch } from 'vuetify/components';
+import { VAutocomplete, VCombobox, VSelect, VSwitch } from 'vuetify/components';
 import { SUBSCRIPTIONS_KEY } from '../../composables/useFeeds.ts';
 import { SESSION_KEY } from '../../composables/useSession.ts';
 import { i18n } from '../../plugins/i18n.ts';
@@ -180,6 +180,48 @@ describe('PluginsPanel', () => {
     await flushPromises();
     expect(api.account.updatePlugin).toHaveBeenCalledWith('webhook', {
       settings: { target: 'https://hooks.example/b' },
+    });
+  });
+
+  it('shows the settings that apply to what is chosen, keeping the hidden ones when saving', async () => {
+    const chooser: Plugin = {
+      ...webhook,
+      id: 'chooser',
+      messages: { en: { name: 'Chooser', 'settings.target': 'URL', 'settings.key': 'Key' } },
+      settingsSchemas: {
+        instance: null,
+        user: {
+          type: 'object',
+          properties: {
+            provider: { type: 'string', enum: ['here', 'there'], default: 'here' },
+            target: {
+              type: 'string',
+              format: 'uri',
+              newses: { url: true, shownWhen: { provider: ['here'] } },
+            },
+            key: { type: 'string', newses: { shownWhen: { provider: ['there'] } } },
+          },
+        },
+      },
+      user: {
+        ...OFF,
+        enabled: true,
+        settings: { provider: 'here', target: 'https://hooks.example/a', key: 'k1' },
+      },
+    };
+    api.account.updatePlugin.mockResolvedValue(chooser);
+    const panel = await mounted('user', { plugins: [chooser], uninstalled: [] });
+    expect(panel.find('input[type="url"]').exists()).toBe(true);
+    expect(panel.text()).not.toContain('Key');
+    const select = panel.getComponent(VSelect);
+    select.vm.$emit('update:modelValue', 'there');
+    await flushPromises();
+    expect(panel.find('input[type="url"]').exists()).toBe(false);
+    expect(panel.text()).toContain('Key');
+    await panel.find('form').trigger('submit');
+    await flushPromises();
+    expect(api.account.updatePlugin).toHaveBeenCalledWith('chooser', {
+      settings: { provider: 'there', target: 'https://hooks.example/a', key: 'k1' },
     });
   });
 

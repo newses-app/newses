@@ -1,4 +1,12 @@
-import { DIGEST_LIMITS, feeds, multiline, secret, STORAGE_LIMITS, url } from '@newses/plugin-api';
+import {
+  DIGEST_LIMITS,
+  feeds,
+  multiline,
+  secret,
+  shownWhen,
+  STORAGE_LIMITS,
+  url,
+} from '@newses/plugin-api';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { DIGEST_MAX_UNLISTED } from '../core/mail/digest-service.ts';
@@ -122,6 +130,42 @@ describe('PluginRegistry', () => {
         'webhook',
         'top-level settings only, not inside rules',
       ],
+      ...(
+        [
+          [{ mode: ['a'] }, 'shownWhen names mode, which is not another setting'],
+          [{ key: ['a'] }, 'shownWhen names key, which is not another setting'],
+          [{ note: ['a'] }, 'shownWhen names note, which is neither a select nor a checkbox'],
+          [{ provider: [] }, 'shownWhen gives provider no values'],
+          [{ provider: ['elsewhere'] }, 'gives provider the value elsewhere, not one of its own'],
+          [{ on: ['yes'] }, 'gives on the value yes, not one of its own'],
+          [{}, 'shownWhen names no setting'],
+        ] as const
+      ).map(([condition, detail]): [unknown, string, string] => [
+        plugin({
+          settings: {
+            user: z.object({
+              provider: z.enum(['here', 'there']).default('here'),
+              on: z.boolean().default(false),
+              note: z.string().optional(),
+              key: shownWhen(condition, z.string().optional()),
+            }),
+          },
+        }),
+        'webhook',
+        detail,
+      ]),
+      [
+        plugin({
+          settings: {
+            user: z.object({
+              provider: z.enum(['here', 'there']),
+              rules: z.array(z.object({ a: shownWhen({ provider: ['here'] }, z.string()) })),
+            }),
+          },
+        }),
+        'webhook',
+        'top-level settings only, not inside rules',
+      ],
     ];
     for (const [definition, id, detail] of cases) {
       const registry = load([{ source: 'x@1.0.0', plugin: definition }]);
@@ -218,6 +262,39 @@ describe('PluginRegistry', () => {
       multiline: false,
       feeds: true,
     });
+  });
+
+  it('shows settings only while others have the values given, keeping their other marks', () => {
+    const registry = load([
+      {
+        source: 'w@1.0.0',
+        plugin: plugin({
+          settings: {
+            user: z.object({
+              provider: z.enum(['here', 'there']).default('here'),
+              signed: z.boolean().default(false),
+              key: shownWhen({ provider: ['there'], signed: [true] }, secret().optional()),
+              target: shownWhen({ provider: ['here'] }, url()).optional(),
+            }),
+          },
+        }),
+      },
+    ]);
+    const user = registry.get('webhook')?.settings.user;
+    expect(user?.fields.get('key')).toEqual({
+      secret: true,
+      url: false,
+      multiline: false,
+      feeds: false,
+      shownWhen: { provider: ['there'], signed: [true] },
+    });
+    const properties = user?.jsonSchema.properties as Record<string, { newses?: unknown }>;
+    expect(properties.key?.newses).toEqual({
+      secret: true,
+      shownWhen: { provider: ['there'], signed: [true] },
+    });
+    expect(properties.target?.newses).toEqual({ url: true, shownWhen: { provider: ['here'] } });
+    expect(properties.provider?.newses).toBeUndefined();
   });
 
   it('refuses messages it cannot show', () => {

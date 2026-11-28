@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { reactive } from 'vue';
-import { blankItem, formFields, initialValues, pluginText, settingsChange } from './plugin-form.ts';
+import {
+  blankItem,
+  formFields,
+  initialValues,
+  pluginText,
+  settingsChange,
+  visibleFields,
+} from './plugin-form.ts';
 
 // As the server describes a webhook's user settings (zod's JSON Schema, input side).
 const schema = {
@@ -183,5 +190,44 @@ describe('initialValues and settingsChange', () => {
       ],
       extra: { a: 1 },
     });
+  });
+});
+
+describe('visibleFields', () => {
+  const provider = formFields({
+    type: 'object',
+    properties: {
+      provider: { type: 'string', enum: ['anthropic', 'ollama', 'openai'], default: 'anthropic' },
+      thinking: { type: 'boolean', default: false },
+      apiKey: { type: 'string', newses: { secret: true, shownWhen: { provider: ['anthropic'] } } },
+      baseUrl: {
+        type: 'string',
+        newses: { url: true, shownWhen: { provider: ['ollama', 'openai'] } },
+      },
+      think: { type: 'number', newses: { shownWhen: { provider: ['ollama'], thinking: [true] } } },
+      bogus: { type: 'string', newses: { shownWhen: 'provider' } },
+      budget: { type: 'integer', default: 10 },
+    },
+  });
+  const names = (values: Record<string, unknown>) =>
+    visibleFields(provider, values).map((f) => f.name);
+
+  it('shows a field only while each setting it names has one of its values', () => {
+    expect(names({ provider: 'anthropic', thinking: false })).toEqual([
+      'provider',
+      'thinking',
+      'apiKey',
+      'bogus',
+      'budget',
+    ]);
+    expect(names({ provider: 'openai', thinking: true })).toEqual([
+      'provider',
+      'thinking',
+      'baseUrl',
+      'bogus',
+      'budget',
+    ]);
+    expect(names({ provider: 'ollama', thinking: true })).toContain('think');
+    expect(provider.find((f) => f.name === 'bogus')?.shownWhen).toBeNull();
   });
 });

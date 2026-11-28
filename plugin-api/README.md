@@ -27,6 +27,18 @@ export default definePlugin({
 });
 ```
 
+Settings are zod object schemas, marked for the settings form with `secret()`, `url()`, `multiline()`, `feeds()`, and `shownWhen()`, which shows a setting only while other settings have the values given:
+
+```ts
+import { secret, shownWhen } from '@newses/plugin-api';
+import { z } from 'zod';
+
+const instance = z.object({
+  provider: z.enum(['hosted', 'self-hosted']).default('hosted'),
+  apiKey: shownWhen({ provider: ['hosted'] }, secret().optional()),
+});
+```
+
 Tests run hooks as the server does with `@newses/plugin-api/testing`: `runHook`, `runTest`, `runAction`, `createTestContext`, `MemoryStore`, and fixture entries.
 
 The API is 0.x: a minor release may break plugins, which declare the minor they were written for (`apiVersion: '^0.1'`). Licensed under the AGPL 3.0 or later, as Newses is.

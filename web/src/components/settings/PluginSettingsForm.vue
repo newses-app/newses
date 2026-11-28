@@ -11,6 +11,7 @@ import {
   formFields,
   initialValues,
   settingsChange,
+  visibleFields,
 } from '../../lib/plugin-form.ts';
 
 const props = defineProps<{
@@ -44,6 +45,8 @@ const feedItems = (f: FormField) => {
 };
 const values = reactive<Record<string, unknown>>({});
 const cleared = ref(new Set<string>());
+/** The fields shown with the values chosen now; hidden ones keep theirs. */
+const shown = computed(() => visibleFields(fields.value, values));
 
 function reset() {
   for (const key of Object.keys(values)) Reflect.deleteProperty(values, key);
@@ -84,7 +87,7 @@ const save = whenOnline(() => {
 
 <template>
   <v-form :aria-label="label" @submit.prevent="save">
-    <template v-for="f in fields" :key="f.name">
+    <template v-for="f in shown" :key="f.name">
       <v-switch
         v-if="f.kind === 'boolean'"
         v-model="values[f.name]"

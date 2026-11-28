@@ -4,7 +4,7 @@ import { z } from 'zod';
  * The version of this contract. A plugin's `apiVersion` must accept it: while the major is 0,
  * additions raise the patch and breaking changes the minor.
  */
-export const PLUGIN_API_VERSION = '0.1.2';
+export const PLUGIN_API_VERSION = '0.1.3';
 
 /**
  * Where a plugin is turned on. Admins enable every plugin for the instance; with `user`, each
@@ -12,7 +12,16 @@ export const PLUGIN_API_VERSION = '0.1.2';
  */
 export type PluginScope = 'instance' | 'user';
 
-/** How the settings form shows a field, set by `secret()`, `url()`, `multiline()`, and `feeds()`. */
+/**
+ * When the settings form shows a field: while each setting named has one of the values given.
+ * Set by `shownWhen()`.
+ */
+export type ShownWhen = Readonly<Record<string, readonly (string | boolean)[]>>;
+
+/**
+ * How the settings form shows a field, set by `secret()`, `url()`, `multiline()`, `feeds()`, and
+ * `shownWhen()`.
+ */
 export interface FieldMarks {
   /** Sealed at rest and never sent back to the browser. */
   secret?: boolean;
@@ -22,6 +31,8 @@ export interface FieldMarks {
   multiline?: boolean;
   /** Some of the user's feeds, by `EventEntry.feed.id`. */
   feeds?: boolean;
+  /** Shown only while other settings have the values given. */
+  shownWhen?: ShownWhen;
 }
 
 /** The metadata key `secret()` and `url()` set on a schema. */
@@ -70,6 +81,19 @@ export function feeds(): z.ZodDefault<z.ZodArray<z.ZodInt>> {
     .max(1000)
     .meta({ [FIELD_MARKS]: { feeds: true } satisfies FieldMarks })
     .default([]);
+}
+
+/**
+ * A setting the form shows only while other settings of its scope have one of the values given,
+ * such as `shownWhen({ provider: ['ollama'] }, z.string())`: each name a top-level select (a
+ * string enum) or checkbox (a boolean), each value one of its own. A hidden setting keeps its
+ * value and is still parsed, so a schema's refinements decide what each choice needs. Keeps the
+ * schema's other marks; top-level settings only. From plugin API 0.1.3.
+ */
+export function shownWhen<T extends z.ZodType>(condition: ShownWhen, schema: T): T {
+  const meta = schema.meta() ?? {};
+  const marks = (meta[FIELD_MARKS] ?? {}) as FieldMarks;
+  return schema.meta({ ...meta, [FIELD_MARKS]: { ...marks, shownWhen: condition } });
 }
 
 /** A scope's settings: an object schema of `zod`, the copy the server uses. */

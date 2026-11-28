@@ -11,6 +11,7 @@ import {
   multiline,
   PLUGIN_API_VERSION,
   secret,
+  shownWhen,
   url,
 } from './index.ts';
 
@@ -110,6 +111,21 @@ describe('secret and url', () => {
     expect(url({ secret: true }).meta()?.[FIELD_MARKS]).toEqual({ url: true, secret: true });
     expect(multiline().meta()?.[FIELD_MARKS]).toEqual({ multiline: true });
     expect(feeds().unwrap().meta()?.[FIELD_MARKS]).toEqual({ feeds: true });
+  });
+
+  it('show settings while others have the values given, keeping their other marks and meaning', () => {
+    const key = shownWhen({ provider: ['anthropic'] }, secret().describe('API key'));
+    expect(key.meta()?.[FIELD_MARKS]).toEqual({
+      secret: true,
+      shownWhen: { provider: ['anthropic'] },
+    });
+    expect(key.meta()?.description).toBe('API key');
+    expect(key.safeParse('').success).toBe(false);
+    const think = shownWhen({ provider: ['ollama'], local: [true] }, z.boolean().default(false));
+    expect(think.meta()?.[FIELD_MARKS]).toEqual({
+      shownWhen: { provider: ['ollama'], local: [true] },
+    });
+    expect(think.parse(undefined)).toBe(false);
   });
 
   it('take feed ids, none by default', () => {

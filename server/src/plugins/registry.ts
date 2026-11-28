@@ -280,7 +280,7 @@ function marked(schema: unknown, seen = new Set<unknown>()): boolean {
   seen.add(schema);
   const marks = marksOf(schema);
   return (
-    Boolean(marks.secret || marks.url || marks.feeds) ||
+    Boolean(marks.secret || marks.url || marks.feeds || marks.shownWhen) ||
     childrenOf(schema).some((c) => marked(c, seen))
   );
 }
@@ -297,6 +297,7 @@ function settingsSpec(
 ): SettingsSpec | null {
   if (!schema) return null;
   const fields = new Map<string, SettingsField>();
+  const inners = new Map<string, unknown>();
   for (const [name, field] of Object.entries(schema.shape)) {
     let inner: unknown = field;
     let marks: FieldMarks = marksOf(field);
@@ -315,10 +316,19 @@ function settingsSpec(
       throw new Error(`The setting ${name} is marked feeds but is not a list of user settings`);
     if (childrenOf(inner).some((child) => marked(child)))
       throw new Error(
-        `secret(), url(), and feeds() mark top-level settings only, not inside ${name}`,
+        `secret(), url(), feeds(), and shownWhen() mark top-level settings only, not inside ${name}`,
       );
-    fields.set(name, { secret, url, multiline, feeds });
+    inners.set(name, inner);
+    fields.set(name, {
+      secret,
+      url,
+      multiline,
+      feeds,
+      ...(marks.shownWhen !== undefined && { shownWhen: marks.shownWhen }),
+    });
   }
+  for (const [name, { shownWhen }] of fields)
+    if (shownWhen !== undefined) checkShownWhen(name, shownWhen, inners);
   return {
     fields,
     jsonSchema: formSchema(schema, fields),
@@ -333,6 +343,40 @@ function settingsSpec(
       };
     },
   };
+}
+
+/**
+ * Refuses a condition unless each setting it names is another top-level select (a string enum)
+ * or checkbox (a boolean) of the scope, with values of its own.
+ */
+function checkShownWhen(
+  name: string,
+  condition: unknown,
+  inners: ReadonlyMap<string, unknown>,
+): void {
+  const refuse = (why: string) => {
+    throw new Error(`The setting ${name}'s shownWhen ${why}`);
+  };
+  if (typeof condition !== 'object' || condition === null || Array.isArray(condition))
+    refuse('is not an object of settings and values');
+  const entries = Object.entries(condition as Record<string, unknown>);
+  if (entries.length === 0) refuse('names no setting');
+  for (const [other, values] of entries) {
+    const target = inners.get(other);
+    if (other === name || target === undefined)
+      refuse(`names ${other}, which is not another setting`);
+    if (!Array.isArray(values) || values.length === 0) refuse(`gives ${other} no values`);
+    const kind = kindOf(target);
+    const allowed: unknown[] =
+      kind === 'boolean'
+        ? [true, false]
+        : kind === 'enum'
+          ? Object.values((defOf(target)?.entries ?? {}) as Record<string, unknown>)
+          : refuse(`names ${other}, which is neither a select nor a checkbox`);
+    for (const value of values as unknown[])
+      if (!allowed.includes(value))
+        refuse(`gives ${other} the value ${String(value)}, not one of its own`);
+  }
 }
 
 /**
@@ -352,7 +396,7 @@ function formSchema(
     });
   }
   const properties = (json.properties ?? {}) as Record<string, Record<string, unknown>>;
-  for (const [name, { secret, url, multiline, feeds }] of fields) {
+  for (const [name, { secret, url, multiline, feeds, shownWhen }] of fields) {
     const property = properties[name];
     if (!property) continue;
     Reflect.deleteProperty(property, FIELD_MARKS);
@@ -361,6 +405,7 @@ function formSchema(
       ...(url && { url }),
       ...(multiline && { multiline }),
       ...(feeds && { feeds }),
+      ...(shownWhen && { shownWhen }),
     };
     if (Object.keys(marks).length > 0) property[FIELD_MARKS] = marks;
     if (secret) delete property.default;
