@@ -157,9 +157,9 @@ describe('profileLabel', () => {
 
 describe('validation', () => {
   it('accepts HTTPS origins only', () => {
-    expect(httpsOrigin('https://rr.example.com')).toBe('https://rr.example.com');
-    expect(httpsOrigin('https://rr.example.com/path')).toBeNull();
-    expect(httpsOrigin('http://rr.example.com')).toBeNull();
+    expect(httpsOrigin('https://rr.newses.invalid')).toBe('https://rr.newses.invalid');
+    expect(httpsOrigin('https://rr.newses.invalid/path')).toBeNull();
+    expect(httpsOrigin('http://rr.newses.invalid')).toBeNull();
     expect(httpsOrigin(42)).toBeNull();
   });
 

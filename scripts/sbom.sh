@@ -20,7 +20,7 @@ Usage: scripts/sbom.sh [--tag TAG] [--only LIST] [--out DIR] [--plugins STAGE] [
               DTRACK_API_KEY, from the environment or dtrack.env at the repository root
   --from URL  Upload a published release's SBOMs (desktop, mobile, and the server image's when
               it has one) instead of generating them, e.g.
-              https://reader.example.com/downloads/1.2.3/
+              https://reader.<your-domain>/downloads/1.2.3/
 
 Needs Docker for the image SBOM and validation; mobile needs JDK 21 and the Android SDK.
 EOF

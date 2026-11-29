@@ -6,7 +6,7 @@ import type { FeedUpdater } from './updater.ts';
 
 export type HostRuleRow = typeof fetchHostRules.$inferSelect;
 
-/** A host and optional port, as `new URL(url).host` gives it (`Example.com:443` → `example.com`). */
+/** A host and optional port, as `new URL(url).host` gives it (`Newses.app:443` → `newses.app`). */
 export function normaliseHost(input: string): string {
   const trimmed = input.trim().toLowerCase();
   const notAHost = () =>

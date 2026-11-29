@@ -108,10 +108,10 @@ const input = {
   versionCode: 10203,
   prerelease: true,
   published: new Date('2026-10-10T12:00:00Z'),
-  baseUrl: 'https://reader-dev.example.com/downloads',
+  baseUrl: 'https://reader-dev.newses.invalid/downloads',
   files,
 };
-const folder = `https://reader-dev.example.com/downloads/${version}/`;
+const folder = `https://reader-dev.newses.invalid/downloads/${version}/`;
 const withServer = {
   ...input,
   files: [
@@ -317,13 +317,13 @@ describe('buildManifest', () => {
       published: '2026-10-10T12:00:00.000Z',
       windows: {
         installer: {
-          url: `https://reader-dev.example.com/downloads/${version}/${names.windows}`,
+          url: `https://reader-dev.newses.invalid/downloads/${version}/${names.windows}`,
           size: 0,
           sha256: 'hash0',
         },
         zip: expect.objectContaining({ size: 1 }) as unknown,
         portable: {
-          url: `https://reader-dev.example.com/downloads/${version}/${names.windowsPortable}`,
+          url: `https://reader-dev.newses.invalid/downloads/${version}/${names.windowsPortable}`,
           size: 2,
           sha256: 'hash2',
         },

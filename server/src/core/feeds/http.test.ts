@@ -142,7 +142,7 @@ describe('HttpFetcher', () => {
       status: 429,
       retryAfterSeconds: 120,
     });
-    expect(await failure(local().fetch('ftp://example.com/'))).toMatchObject({
+    expect(await failure(local().fetch('ftp://newses.invalid/'))).toMatchObject({
       code: 'invalid_url',
     });
   });

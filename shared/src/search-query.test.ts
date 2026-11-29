@@ -52,11 +52,13 @@ describe('parseSearchQuery', () => {
   });
 
   it('leaves unknown operators, values, and dates as free text', () => {
-    const query = parseSearchQuery('https://example.com unread:maybe @2023-02-30 @soon title: -');
+    const query = parseSearchQuery(
+      'https://newses.invalid unread:maybe @2023-02-30 @soon title: -',
+    );
     expect(query.filters).toEqual([]);
-    expect(query.text).toBe('https://example.com unread:maybe @2023-02-30 @soon title: -');
+    expect(query.text).toBe('https://newses.invalid unread:maybe @2023-02-30 @soon title: -');
     expect(query.terms.map((t) => t.value)).toEqual([
-      'https://example.com',
+      'https://newses.invalid',
       'unread:maybe',
       '@2023-02-30',
       '@soon',

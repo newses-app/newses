@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { absolute, iconSrc, resolveContentUrls } from './native-urls.ts';
 
-const SERVER = 'https://rr.example.com';
+const SERVER = 'https://rr.newses.invalid';
 
 describe('absolute', () => {
   it('resolves server-relative URLs in the apps only', () => {
-    expect(absolute('/api/v1/images/s/u', SERVER)).toBe('https://rr.example.com/api/v1/images/s/u');
+    expect(absolute('/api/v1/images/s/u', SERVER)).toBe(
+      'https://rr.newses.invalid/api/v1/images/s/u',
+    );
     expect(absolute('/api/v1/images/s/u', null)).toBe('/api/v1/images/s/u');
     expect(absolute('https://cdn.example/a.png', SERVER)).toBe('https://cdn.example/a.png');
     expect(absolute('//cdn.example/a.png', SERVER)).toBe('//cdn.example/a.png');
@@ -18,7 +20,7 @@ describe('iconSrc', () => {
   it('uses the public icon URL, on the server in the apps', () => {
     expect(iconSrc(subscription, '/feed-icons/1.abc', null)).toBe(subscription.iconUrl);
     expect(iconSrc(subscription, undefined, SERVER)).toBe(
-      `https://rr.example.com${subscription.iconUrl}`,
+      `https://rr.newses.invalid${subscription.iconUrl}`,
     );
   });
 
@@ -26,7 +28,7 @@ describe('iconSrc', () => {
     const older = { id: 7, iconUrl: '/api/v1/favicons/3' };
     expect(iconSrc(older, '/feed-icons/1.abc', null)).toBe('/api/v1/favicons/3');
     expect(iconSrc(older, '/feed-icons/1.abc', SERVER)).toBe(
-      'https://rr.example.com/feed-icons/1.abc/7.ico',
+      'https://rr.newses.invalid/feed-icons/1.abc/7.ico',
     );
     expect(iconSrc(older, undefined, SERVER)).toBeNull();
   });
@@ -50,15 +52,15 @@ describe('resolveContentUrls', () => {
     ].join('');
     const doc = new DOMParser().parseFromString(resolveContentUrls(html, SERVER), 'text/html');
     const [share, site] = doc.querySelectorAll('a');
-    expect(share?.getAttribute('href')).toBe('https://rr.example.com/public/share/x');
+    expect(share?.getAttribute('href')).toBe('https://rr.newses.invalid/public/share/x');
     expect(site?.getAttribute('href')).toBe('https://site.example/');
     const img = doc.querySelector('img');
-    expect(img?.getAttribute('src')).toBe('https://rr.example.com/api/v1/images/a/b');
+    expect(img?.getAttribute('src')).toBe('https://rr.newses.invalid/api/v1/images/a/b');
     expect(img?.getAttribute('srcset')).toBe(
-      'https://rr.example.com/api/v1/images/c/d 2x, https://cdn.example/e.png 3x',
+      'https://rr.newses.invalid/api/v1/images/c/d 2x, https://cdn.example/e.png 3x',
     );
     expect(doc.querySelector('video')?.getAttribute('poster')).toBe(
-      'https://rr.example.com/api/v1/images/f/g',
+      'https://rr.newses.invalid/api/v1/images/f/g',
     );
   });
 });

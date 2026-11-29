@@ -5,15 +5,15 @@ describe('parseUpdateConfig', () => {
   it('reads the generic feed electron-builder writes', () => {
     expect(
       parseUpdateConfig(
-        "provider: generic\nurl: https://reader-dev.example.com/downloads\nupdaterCacheDirName: '@newsesdesktop-updater'\n",
+        "provider: generic\nurl: https://reader-dev.newses.invalid/downloads\nupdaterCacheDirName: '@newsesdesktop-updater'\n",
       ),
-    ).toEqual({ url: 'https://reader-dev.example.com/downloads', publisherName: null });
+    ).toEqual({ url: 'https://reader-dev.newses.invalid/downloads', publisherName: null });
   });
 
   it('reads the Windows publisher, inline or as a list', () => {
-    const feed = 'provider: generic\nurl: https://reader.example.com/downloads/\n';
+    const feed = 'provider: generic\nurl: https://reader.newses.invalid/downloads/\n';
     expect(parseUpdateConfig(`${feed}publisherName:\n  - Example Publisher\n`)).toEqual({
-      url: 'https://reader.example.com/downloads',
+      url: 'https://reader.newses.invalid/downloads',
       publisherName: 'Example Publisher',
     });
     expect(parseUpdateConfig(`${feed}publisherName: 'Example Publisher'\n`)?.publisherName).toBe(
@@ -22,14 +22,17 @@ describe('parseUpdateConfig', () => {
   });
 
   it('ignores other providers and insecure feeds', () => {
-    expect(parseUpdateConfig('provider: github\nurl: https://example.com\n')).toBeNull();
-    expect(parseUpdateConfig('provider: generic\nurl: http://example.com\n')).toBeNull();
+    expect(parseUpdateConfig('provider: github\nurl: https://newses.invalid\n')).toBeNull();
+    expect(parseUpdateConfig('provider: generic\nurl: http://newses.invalid\n')).toBeNull();
     expect(parseUpdateConfig('')).toBeNull();
   });
 });
 
 describe('updateMode', () => {
-  const signed: UpdateConfig = { url: 'https://reader.example.com/downloads', publisherName: 'Me' };
+  const signed: UpdateConfig = {
+    url: 'https://reader.newses.invalid/downloads',
+    publisherName: 'Me',
+  };
 
   it('updates AppImages and signed NSIS installs in place', () => {
     expect(

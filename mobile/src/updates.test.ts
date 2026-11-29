@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { androidUpdate, CHECK_INTERVAL_MS, checkDue, parseCheckRecord } from './updates.ts';
 
-const downloads = 'https://reader-dev.example.com/downloads';
+const downloads = 'https://reader-dev.newses.invalid/downloads';
 const manifest = (versionCode: number, url = `${downloads}/0.2.0-rc.1/app.apk`) => ({
   version: '0.2.0-rc.1',
   android: { url, size: 1, sha256: 'x', versionCode },

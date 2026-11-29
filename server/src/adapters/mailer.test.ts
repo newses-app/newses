@@ -20,8 +20,8 @@ describe('NodemailerMailer', () => {
       createTransport: () => Promise.resolve(transport),
     });
     await mailer.send({
-      to: ['friend@example.com'],
-      replyTo: 'reader@example.com',
+      to: ['friend@newses.invalid'],
+      replyTo: 'reader@newses.invalid',
       subject: 'An article',
       html: '<p>Hello</p>',
       text: 'Hello',
@@ -29,8 +29,8 @@ describe('NodemailerMailer', () => {
     expect(transport.sent).toEqual([
       {
         from: 'Newses <newses@reader.example>',
-        to: ['friend@example.com'],
-        replyTo: 'reader@example.com',
+        to: ['friend@newses.invalid'],
+        replyTo: 'reader@newses.invalid',
         subject: 'An article',
         html: '<p>Hello</p>',
         text: 'Hello',
@@ -46,7 +46,7 @@ describe('NodemailerMailer', () => {
       extra: { ses: { ConfigurationSetName: 'set' } },
     });
     await mailer.send({
-      to: ['reader@example.com'],
+      to: ['reader@newses.invalid'],
       subject: 'Digest',
       html: '<p>3 unread</p>',
       text: '3 unread',
@@ -64,13 +64,13 @@ describe('NodemailerMailer', () => {
     const transport = recording();
     let calls = 0;
     const mailer = new NodemailerMailer({
-      from: 'n@example.com',
+      from: 'n@newses.invalid',
       createTransport: () => {
         calls += 1;
         return calls === 1 ? Promise.reject(new Error('down')) : Promise.resolve(transport);
       },
     });
-    const message = { to: ['a@example.com'], subject: 's', html: 'h', text: 't' };
+    const message = { to: ['a@newses.invalid'], subject: 's', html: 'h', text: 't' };
     await expect(mailer.send(message)).rejects.toThrow('down');
     await mailer.send(message);
     await mailer.send(message);
@@ -95,7 +95,7 @@ describe('NodemailerMailer', () => {
         }),
     });
     await mailer.send({
-      to: ['reader@example.com'],
+      to: ['reader@newses.invalid'],
       subject: 'Digest',
       html: '<p>3 unread</p>',
       text: '3 unread',
@@ -114,12 +114,14 @@ describe('smtpTransport', () => {
       .options;
 
   it('gives up on an unanswering relay within seconds, unless the URL says otherwise', async () => {
-    expect(await options('smtps://user%40example.com:secret@mail.example.com:465')).toMatchObject({
+    expect(
+      await options('smtps://user%40newses.invalid:secret@mail.newses.invalid:465'),
+    ).toMatchObject({
       ...SMTP_TIMEOUTS,
-      host: 'mail.example.com',
+      host: 'mail.newses.invalid',
       port: 465,
       secure: true,
-      auth: { user: 'user@example.com', pass: 'secret' },
+      auth: { user: 'user@newses.invalid', pass: 'secret' },
     });
     expect(await options('smtp://mail:25?connectionTimeout=60000')).toMatchObject({
       connectionTimeout: 60_000,

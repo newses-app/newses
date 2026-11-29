@@ -29,7 +29,7 @@ const text = (wrapper: { text(): string }) => withoutIsolates(wrapper.text());
 
 beforeEach(() => {
   api.auth.session.mockReset().mockRejectedValue(new ApiError(401, 'unauthenticated', '', null));
-  api.account.confirmEmail.mockReset().mockResolvedValue({ email: 'ann@example.com' });
+  api.account.confirmEmail.mockReset().mockResolvedValue({ email: 'ann@newses.invalid' });
 });
 
 describe('ConfirmEmailView', () => {
@@ -40,7 +40,7 @@ describe('ConfirmEmailView', () => {
     await flushPromises();
     expect(api.account.confirmEmail).toHaveBeenCalledWith('token-123');
     expect(text(view)).toContain(
-      withoutIsolates(t('email.confirmedText', { email: 'ann@example.com' })),
+      withoutIsolates(t('email.confirmedText', { email: 'ann@newses.invalid' })),
     );
     expect(view.find('a').attributes('href')).toBe('/all');
   });

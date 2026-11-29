@@ -69,7 +69,7 @@ async function submit() {
               v-model="address"
               :label="t('connect.address')"
               dir="ltr"
-              :placeholder="t('connect.placeholder')"
+              :placeholder="t('connect.addressPlaceholder')"
               :hint="current ? t('connect.changeHint') : undefined"
               persistent-hint
               type="url"

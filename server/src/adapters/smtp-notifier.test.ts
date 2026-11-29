@@ -6,8 +6,8 @@ describe('SmtpNotifier', () => {
     const sent: unknown[] = [];
     const notifier = new SmtpNotifier({
       smtpUrl: 'smtp://mail:25',
-      to: 'ops@example.com',
-      from: 'reader@example.com',
+      to: 'ops@newses.invalid',
+      from: 'reader@newses.invalid',
       publicUrl: null,
       transport: {
         sendMail: (message: unknown) => {
@@ -27,8 +27,8 @@ describe('SmtpNotifier', () => {
     ]);
     expect(sent).toEqual([
       {
-        from: 'reader@example.com',
-        to: 'ops@example.com',
+        from: 'reader@newses.invalid',
+        to: 'ops@newses.invalid',
         subject: '[Newses] alerts 1 opened',
         text: 'Opened:\n- [warning] host.rate_limited (a.example): a.example asked us to slow down\n',
       },

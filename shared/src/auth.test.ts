@@ -26,7 +26,7 @@ describe('isReservedAdminLogin', () => {
     ]) {
       expect(isReservedAdminLogin(login), login).toBe(true);
     }
-    for (const login of ['pat', 'sarah', 'lisa', 'isaac', 'chris@example.com']) {
+    for (const login of ['pat', 'sarah', 'lisa', 'isaac', 'chris@newses.invalid']) {
       expect(isReservedAdminLogin(login), login).toBe(false);
     }
   });

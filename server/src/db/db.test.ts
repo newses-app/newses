@@ -32,7 +32,7 @@ async function createFeedSource() {
   return first(
     await db
       .insert(feedSources)
-      .values({ url: `https://example.com/${String(++seq)}.xml` })
+      .values({ url: `https://newses.invalid/${String(++seq)}.xml` })
       .returning(),
   );
 }

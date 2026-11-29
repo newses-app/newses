@@ -76,15 +76,17 @@ describe('loadConfig', () => {
   it('sends alert email only with an SMTP server', () => {
     const base = { DATABASE_URL: 'postgres://db/app', APP_SECRET };
     expect(
-      loadConfig({ ...base, SMTP_URL: 'smtp://mail:25', ALERT_EMAIL_TO: 'ops@example.com' }).ops
+      loadConfig({ ...base, SMTP_URL: 'smtp://mail:25', ALERT_EMAIL_TO: 'ops@newses.invalid' }).ops
         .alertEmail,
     ).toEqual({
       smtpUrl: 'smtp://mail:25',
-      to: 'ops@example.com',
+      to: 'ops@newses.invalid',
       from: 'Newses <newses@localhost>',
     });
     expect(loadConfig({ ...base, SMTP_URL: 'smtp://mail:25' }).ops.alertEmail).toBeNull();
-    expect(() => loadConfig({ ...base, ALERT_EMAIL_TO: 'ops@example.com' })).toThrow(ConfigError);
+    expect(() => loadConfig({ ...base, ALERT_EMAIL_TO: 'ops@newses.invalid' })).toThrow(
+      ConfigError,
+    );
     expect(() => loadConfig({ ...base, SMTP_URL: 'http://mail' })).toThrow(ConfigError);
   });
 
@@ -98,29 +100,29 @@ describe('loadConfig', () => {
     expect(
       loadConfig({
         ...base,
-        PUBLIC_URL: 'https://reader.example.com/',
+        PUBLIC_URL: 'https://reader.newses.invalid/',
         MAIL_SES_CONFIGURATION_SET: 'newses-dev-mail',
       }).mail,
     ).toEqual({
-      from: 'Newses <newses@reader.example.com>',
+      from: 'Newses <newses@reader.newses.invalid>',
       transport: { kind: 'ses', configurationSet: 'newses-dev-mail' },
     });
     const custom = loadConfig({
       ...base,
       SMTP_URL: 'smtp://mail:25',
-      MAIL_FROM: 'Reader <reader@example.com>',
-      ALERT_EMAIL_TO: 'ops@example.com',
+      MAIL_FROM: 'Reader <reader@newses.invalid>',
+      ALERT_EMAIL_TO: 'ops@newses.invalid',
     });
-    expect(custom.mail?.from).toBe('Reader <reader@example.com>');
-    expect(custom.ops.alertEmail?.from).toBe('Reader <reader@example.com>');
+    expect(custom.mail?.from).toBe('Reader <reader@newses.invalid>');
+    expect(custom.ops.alertEmail?.from).toBe('Reader <reader@newses.invalid>');
     expect(
       loadConfig({
         ...base,
         SMTP_URL: 'smtp://mail:25',
-        ALERT_EMAIL_TO: 'ops@example.com',
-        ALERT_EMAIL_FROM: 'Alerts <ops@example.com>',
+        ALERT_EMAIL_TO: 'ops@newses.invalid',
+        ALERT_EMAIL_FROM: 'Alerts <ops@newses.invalid>',
       }).ops.alertEmail?.from,
-    ).toBe('Alerts <ops@example.com>');
+    ).toBe('Alerts <ops@newses.invalid>');
     expect(() =>
       loadConfig({ ...base, SMTP_URL: 'smtp://mail:25', MAIL_SES_CONFIGURATION_SET: 'set' }),
     ).toThrow(ConfigError);
@@ -170,17 +172,17 @@ describe('loadConfig', () => {
     expect(
       loadConfig({
         ...base,
-        PUSH_TRUSTED_HOSTS: 'Ntfy.Example.com, push.lan',
-        PUSH_DISTRIBUTOR_URL: 'https://ntfy.example.com/',
+        PUSH_TRUSTED_HOSTS: 'Ntfy.Newses.invalid, push.lan',
+        PUSH_DISTRIBUTOR_URL: 'https://ntfy.newses.invalid/',
       }).push,
     ).toEqual({
-      trustedHosts: ['ntfy.example.com', 'push.lan'],
-      distributorUrl: 'https://ntfy.example.com',
+      trustedHosts: ['ntfy.newses.invalid', 'push.lan'],
+      distributorUrl: 'https://ntfy.newses.invalid',
       tokens: new Map(),
     });
-    expect(() => loadConfig({ ...base, PUSH_DISTRIBUTOR_URL: 'http://ntfy.example.com' })).toThrow(
-      /PUSH_DISTRIBUTOR_URL/,
-    );
+    expect(() =>
+      loadConfig({ ...base, PUSH_DISTRIBUTOR_URL: 'http://ntfy.newses.invalid' }),
+    ).toThrow(/PUSH_DISTRIBUTOR_URL/);
   });
 
   it('parses the hosts plugins may reach on private networks, refusing ports', () => {
@@ -196,12 +198,12 @@ describe('loadConfig', () => {
   it('parses the tokens the server publishes to push hosts with', () => {
     const base = { DATABASE_URL: 'postgres://db/app', APP_SECRET };
     expect(
-      loadConfig({ ...base, PUSH_TOKENS: 'Ntfy.sh=tk_abc, ntfy.example.com = tk_def,' }).push
+      loadConfig({ ...base, PUSH_TOKENS: 'Ntfy.sh=tk_abc, ntfy.newses.invalid = tk_def,' }).push
         .tokens,
     ).toEqual(
       new Map([
         ['ntfy.sh', 'tk_abc'],
-        ['ntfy.example.com', 'tk_def'],
+        ['ntfy.newses.invalid', 'tk_def'],
       ]),
     );
     for (const PUSH_TOKENS of ['tk_abc', 'ntfy.sh=', '=tk_abc', 'ntfy.sh=tk=abc', 'ntfy.sh=tk abc'])

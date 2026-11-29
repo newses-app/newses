@@ -87,7 +87,7 @@ describe('WebPushSender', () => {
     expect(Buffer.from(query.get('auth') ?? '', 'base64url').toString()).toBe('Bearer tk_operator');
     expect(request?.headers.authorization).toMatch(/^vapid /);
 
-    const other = withToken('ntfy.example.com');
+    const other = withToken('ntfy.newses.invalid');
     expect(await other.send(target('/upAbc?up=1'), '{}', options)).toBe('sent');
     await other.close();
     expect(seen.at(-1)?.path).toBe('/upAbc?up=1');

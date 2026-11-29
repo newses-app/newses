@@ -17,7 +17,7 @@ describe('withLazyImages', () => {
   });
 
   it('leaves HTML without images untouched', () => {
-    const html = '<p>Text &amp; <a href="https://example.com">link</a></p>';
+    const html = '<p>Text &amp; <a href="https://newses.invalid">link</a></p>';
     expect(withLazyImages(html)).toBe(html);
   });
 });

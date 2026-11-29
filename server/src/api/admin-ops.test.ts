@@ -146,7 +146,7 @@ describe('admin ops API', () => {
 
 describe('admin sites API', () => {
   it('sets and clears a site minimum, for admins only, in the audit log', async () => {
-    const url = '/api/v1/admin/sites/rules/Example.com';
+    const url = '/api/v1/admin/sites/rules/Newses.invalid';
     const refused = await app.inject({
       method: 'PUT',
       url,
@@ -156,7 +156,7 @@ describe('admin sites API', () => {
     expect(refused.statusCode).toBe(403);
     const invalid = await app.inject({
       method: 'PUT',
-      url: `/api/v1/admin/sites/rules/${encodeURIComponent('example.com/feed')}`,
+      url: `/api/v1/admin/sites/rules/${encodeURIComponent('newses.invalid/feed')}`,
       headers: admin,
       payload: { minIntervalMinutes: 60 },
     });
@@ -168,9 +168,9 @@ describe('admin sites API', () => {
       headers: admin,
       payload: { minIntervalMinutes: 360 },
     });
-    expect(set.json()).toMatchObject({ host: 'example.com', minIntervalMinutes: 360 });
+    expect(set.json()).toMatchObject({ host: 'newses.invalid', minIntervalMinutes: 360 });
     const rules = await app.inject({ url: '/api/v1/admin/sites/rules', headers: admin });
-    expect(rules.json()).toMatchObject([{ host: 'example.com', minIntervalMinutes: 360 }]);
+    expect(rules.json()).toMatchObject([{ host: 'newses.invalid', minIntervalMinutes: 360 }]);
 
     const cleared = await app.inject({ method: 'DELETE', url, headers: admin });
     expect(cleared.statusCode).toBe(204);

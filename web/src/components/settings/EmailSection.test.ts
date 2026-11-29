@@ -62,54 +62,54 @@ describe('EmailSection', () => {
 
   it('mails a link and shows the address as pending', async () => {
     const { section, ui } = await mounted();
-    api.account.setEmail.mockResolvedValue({ ...USER, pendingEmail: 'ann@example.com' });
-    await submit(section, 'ann@example.com');
-    expect(api.account.setEmail).toHaveBeenCalledWith('ann@example.com');
+    api.account.setEmail.mockResolvedValue({ ...USER, pendingEmail: 'ann@newses.invalid' });
+    await submit(section, 'ann@newses.invalid');
+    expect(api.account.setEmail).toHaveBeenCalledWith('ann@newses.invalid');
     expect(withoutIsolates(ui.notice?.text ?? '')).toBe(
-      withoutIsolates(t('email.sent', { email: 'ann@example.com' })),
+      withoutIsolates(t('email.sent', { email: 'ann@newses.invalid' })),
     );
-    expect(text(section)).toContain('ann@example.com');
+    expect(text(section)).toContain('ann@newses.invalid');
     expect(text(section)).toContain(t('email.unconfirmed'));
     expect(section.get('input').element.value).toBe('');
   });
 
   it('resends the link, and cancels it keeping the confirmed address', async () => {
     const { section } = await mounted({
-      email: 'ann@example.com',
-      pendingEmail: 'new@example.com',
+      email: 'ann@newses.invalid',
+      pendingEmail: 'new@newses.invalid',
     });
     expect(text(section)).toContain(t('email.confirmed'));
     api.account.setEmail.mockResolvedValue({
       ...USER,
-      email: 'ann@example.com',
-      pendingEmail: 'new@example.com',
+      email: 'ann@newses.invalid',
+      pendingEmail: 'new@newses.invalid',
     });
     await section
-      .get(`[aria-label="${t('email.sendLinkNamed', { email: 'new@example.com' })}"]`)
+      .get(`[aria-label="${t('email.sendLinkNamed', { email: 'new@newses.invalid' })}"]`)
       .trigger('click');
     await flushPromises();
-    expect(api.account.setEmail).toHaveBeenLastCalledWith('new@example.com');
+    expect(api.account.setEmail).toHaveBeenLastCalledWith('new@newses.invalid');
 
-    api.account.setEmail.mockResolvedValue({ ...USER, email: 'ann@example.com' });
+    api.account.setEmail.mockResolvedValue({ ...USER, email: 'ann@newses.invalid' });
     await button(section, t('common.cancel')).trigger('click');
     await flushPromises();
-    expect(api.account.setEmail).toHaveBeenLastCalledWith('ann@example.com');
-    expect(text(section)).not.toContain('new@example.com');
+    expect(api.account.setEmail).toHaveBeenLastCalledWith('ann@newses.invalid');
+    expect(text(section)).not.toContain('new@newses.invalid');
     expect(api.account.removeEmail).not.toHaveBeenCalled();
   });
 
   it('cancels a pending address when there is no confirmed one', async () => {
-    const { section } = await mounted({ pendingEmail: 'new@example.com' });
+    const { section } = await mounted({ pendingEmail: 'new@newses.invalid' });
     await button(section, t('common.cancel')).trigger('click');
     await flushPromises();
     expect(api.account.removeEmail).toHaveBeenCalled();
-    expect(text(section)).not.toContain('new@example.com');
+    expect(text(section)).not.toContain('new@newses.invalid');
   });
 
   it('removes the address once confirmed', async () => {
-    const { section, ui } = await mounted({ email: 'ann@example.com' });
+    const { section, ui } = await mounted({ email: 'ann@newses.invalid' });
     const remove = section.get(
-      `[aria-label="${t('email.removeNamed', { email: 'ann@example.com' })}"]`,
+      `[aria-label="${t('email.removeNamed', { email: 'ann@newses.invalid' })}"]`,
     );
     await remove.trigger('click');
     ui.confirmRequest?.resolve(false);
@@ -119,13 +119,13 @@ describe('EmailSection', () => {
     ui.confirmRequest?.resolve(true);
     await flushPromises();
     expect(api.account.removeEmail).toHaveBeenCalled();
-    expect(text(section)).not.toContain('ann@example.com');
+    expect(text(section)).not.toContain('ann@newses.invalid');
   });
 
   it('says why an address was refused', async () => {
     const { section, ui } = await mounted();
     api.account.setEmail.mockRejectedValue(new ApiError(429, 'throttled', 'Too many requests', 30));
-    await submit(section, 'ann@example.com');
+    await submit(section, 'ann@newses.invalid');
     expect(ui.notice).toEqual({ text: t('errors.code.throttled'), error: true });
     expect(text(section)).not.toContain(t('email.unconfirmed'));
   });

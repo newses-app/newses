@@ -220,8 +220,8 @@ describe('createAndroidBridge', () => {
       false,
     );
 
-    await bridge.openExternal('https://example.com/');
-    expect(fake.browser.open).toHaveBeenCalledWith({ url: 'https://example.com/' });
+    await bridge.openExternal('https://newses.invalid/');
+    expect(fake.browser.open).toHaveBeenCalledWith({ url: 'https://newses.invalid/' });
   });
 
   it('shares a link through the share sheet, the link on its own line', async () => {

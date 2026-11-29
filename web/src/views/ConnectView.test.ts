@@ -67,14 +67,14 @@ describe('ConnectView', () => {
     const view = await open();
     expect(view.text()).toContain(t('connect.title'));
     expect(view.text()).toContain('1.2.0');
-    await connect(view, ' reader.example.com/ ');
-    expect(checkServer).toHaveBeenCalledWith('https://reader.example.com');
-    expect(connectTo).toHaveBeenCalledWith('https://reader.example.com', 'Home');
+    await connect(view, ' reader.newses.invalid/ ');
+    expect(checkServer).toHaveBeenCalledWith('https://reader.newses.invalid');
+    expect(connectTo).toHaveBeenCalledWith('https://reader.newses.invalid', 'Home');
   });
 
   it('refuses an address that is not https', async () => {
     const view = await open();
-    await connect(view, 'http://reader.example.com');
+    await connect(view, 'http://reader.newses.invalid');
     expect(alert(view)).toBe(t('connect.invalid'));
     expect(checkServer).not.toHaveBeenCalled();
   });
@@ -84,9 +84,9 @@ describe('ConnectView', () => {
     async (status) => {
       checkServer.mockResolvedValue({ status });
       const view = await open();
-      await connect(view, 'reader.example.com');
+      await connect(view, 'reader.newses.invalid');
       expect(alert(view)).toBe(
-        withoutIsolates(t(`connect.${status}`, { host: 'reader.example.com' })),
+        withoutIsolates(t(`connect.${status}`, { host: 'reader.newses.invalid' })),
       );
       expect(connectTo).not.toHaveBeenCalled();
     },
@@ -95,29 +95,29 @@ describe('ConnectView', () => {
   it('warns of an older server, and connects once the reader goes on', async () => {
     checkServer.mockResolvedValue({ status: 'older', info: { version: '1.0.0', name: null } });
     const view = await open();
-    await connect(view, 'reader.example.com');
+    await connect(view, 'reader.newses.invalid');
     expect(alert(view)).toBe(withoutIsolates(t('connect.older', { version: '1.0.0' })));
     expect(connectTo).not.toHaveBeenCalled();
     await button(view, t('connect.continue'))?.trigger('click');
     await flushPromises();
-    expect(connectTo).toHaveBeenCalledWith('https://reader.example.com', null);
+    expect(connectTo).toHaveBeenCalledWith('https://reader.newses.invalid', null);
   });
 
   it('goes back to the server it came from, signed in or to sign in', async () => {
     Object.assign(platform.state, {
       profiles: [{ id: 'p1' }],
-      serverUrl: 'https://reader.example.com',
+      serverUrl: 'https://reader.newses.invalid',
     });
     const view = await open();
     expect(view.text()).toContain(t('connect.addTitle'));
-    expect(view.get('input').element.value).toBe('https://reader.example.com');
-    await connect(view, 'https://reader.example.com');
+    expect(view.get('input').element.value).toBe('https://reader.newses.invalid');
+    await connect(view, 'https://reader.newses.invalid');
     expect(router.currentRoute.value.name).toBe('login');
     expect(connectTo).not.toHaveBeenCalled();
 
     platform.state.token = 'token';
     const signedIn = await open();
-    await connect(signedIn, 'https://reader.example.com');
+    await connect(signedIn, 'https://reader.newses.invalid');
     expect(router.currentRoute.value.path).toBe('/all');
 
     const back = vi.spyOn(router, 'back');

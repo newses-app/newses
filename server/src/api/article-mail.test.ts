@@ -72,7 +72,7 @@ beforeAll(async () => {
   noLinkId = idOf('No link');
   // A guid counts as a permalink, so the article loses its link here.
   await db.update(entries).set({ link: null }).where(eq(entries.title, 'No link'));
-  await db.update(users).set({ email: 'pat@example.com' }).where(eq(users.id, pat));
+  await db.update(users).set({ email: 'pat@newses.invalid' }).where(eq(users.id, pat));
   app = buildApp({
     logger: pino({ level: 'silent' }),
     healthChecks: {},
@@ -96,14 +96,14 @@ beforeEach(async () => {
 describe('emailing an article', () => {
   it('mails the article from the instance, replies going to the sender', async () => {
     const sent = await send(entryId, {
-      to: ['ann@example.com', ' ANN@example.com', 'bo@example.com'],
+      to: ['ann@newses.invalid', ' ANN@newses.invalid', 'bo@newses.invalid'],
       note: 'Look <here>\n\nSecond paragraph',
     });
     expect(sent.statusCode).toBe(204);
     const [mail] = mailer.sent;
     expect(mail).toMatchObject({
-      to: ['ann@example.com', 'bo@example.com'],
-      replyTo: 'pat@example.com',
+      to: ['ann@newses.invalid', 'bo@newses.invalid'],
+      replyTo: 'pat@newses.invalid',
       subject: 'Big story',
     });
     expect(mail?.html).toContain('pat sent you this article from Newses.');
@@ -118,14 +118,14 @@ describe('emailing an article', () => {
 
   it("points images at the proxy when the sender's preference says so", async () => {
     await services.prefs.update(pat, { proxyImages: true });
-    await send(entryId, { to: ['ann@example.com'] });
+    await send(entryId, { to: ['ann@newses.invalid'] });
     expect(mailer.sent[0]?.html).toContain(`src="${PUBLIC_URL}/api/v1/images/`);
     expect(mailer.sent[0]?.html).not.toContain('src="https://cdn.example/a.png"');
   });
 
   it('sends a link with the excerpt instead of the article, in the language of the sender', async () => {
     await services.prefs.update(pat, { language: 'de' });
-    await send(entryId, { to: ['ann@example.com'], include: 'link' });
+    await send(entryId, { to: ['ann@newses.invalid'], include: 'link' });
     const [mail] = mailer.sent;
     expect(mail?.html).not.toContain('<img');
     expect(mail?.html).toContain('The story, with a picture.');
@@ -134,10 +134,10 @@ describe('emailing an article', () => {
   });
 
   it('refuses a link to an article without a web address', async () => {
-    const refused = await send(noLinkId, { to: ['ann@example.com'], include: 'link' });
+    const refused = await send(noLinkId, { to: ['ann@newses.invalid'], include: 'link' });
     expect(refused.statusCode).toBe(400);
     expect(refused.json()).toMatchObject({ reason: 'article_no_address' });
-    expect((await send(noLinkId, { to: ['ann@example.com'] })).statusCode).toBe(204);
+    expect((await send(noLinkId, { to: ['ann@newses.invalid'] })).statusCode).toBe(204);
   });
 
   it('needs a confirmed address for replies', async () => {
@@ -146,35 +146,35 @@ describe('emailing an article', () => {
       .select({ id: userEntries.id })
       .from(userEntries)
       .where(eq(userEntries.userId, sam));
-    const refused = await send(own?.id ?? 0, { to: ['ann@example.com'] }, sam);
+    const refused = await send(own?.id ?? 0, { to: ['ann@newses.invalid'] }, sam);
     expect(refused.statusCode).toBe(409);
     expect(refused.json()).toMatchObject({ reason: 'email_unconfirmed' });
     expect(mailer.sent).toHaveLength(0);
   });
 
   it("finds no other user's articles", async () => {
-    await db.update(users).set({ email: 'sam@example.com' }).where(eq(users.id, sam));
-    expect((await send(entryId, { to: ['ann@example.com'] }, sam)).statusCode).toBe(404);
+    await db.update(users).set({ email: 'sam@newses.invalid' }).where(eq(users.id, sam));
+    expect((await send(entryId, { to: ['ann@newses.invalid'] }, sam)).statusCode).toBe(404);
     await db.update(users).set({ email: null }).where(eq(users.id, sam));
   });
 
   it('limits recipients, notes, and how often articles are mailed', async () => {
-    const six = ['a', 'b', 'c', 'd', 'e', 'f'].map((name) => `${name}@example.com`);
+    const six = ['a', 'b', 'c', 'd', 'e', 'f'].map((name) => `${name}@newses.invalid`);
     expect((await send(entryId, { to: six })).statusCode).toBe(400);
     expect((await send(entryId, { to: [] })).statusCode).toBe(400);
     expect((await send(entryId, { to: ['nobody'] })).statusCode).toBe(400);
     const long = 'x'.repeat(MAX_EMAIL_NOTE_LENGTH + 1);
-    expect((await send(entryId, { to: ['ann@example.com'], note: long })).statusCode).toBe(400);
+    expect((await send(entryId, { to: ['ann@newses.invalid'], note: long })).statusCode).toBe(400);
     for (let n = 0; n < 5; n++) {
-      expect((await send(entryId, { to: ['ann@example.com'] })).statusCode).toBe(204);
+      expect((await send(entryId, { to: ['ann@newses.invalid'] })).statusCode).toBe(204);
     }
-    expect((await send(entryId, { to: ['ann@example.com'] })).statusCode).toBe(429);
+    expect((await send(entryId, { to: ['ann@newses.invalid'] })).statusCode).toBe(429);
     expect(mailer.sent).toHaveLength(5);
   });
 
   it('says so when the mail fails', async () => {
     mailer.failure = new Error('relay down');
-    const failed = await send(entryId, { to: ['ann@example.com'] });
+    const failed = await send(entryId, { to: ['ann@newses.invalid'] });
     mailer.failure = null;
     expect(failed.statusCode).toBe(502);
     expect(failed.json()).toMatchObject({ error: 'mail_failed' });

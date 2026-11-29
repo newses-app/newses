@@ -30,10 +30,10 @@ describe('openSettings', () => {
     const file = join(dir, 'nested', 'settings.json');
     const settings = await openSettings(file);
     expect(settings.get()).toEqual({});
-    await settings.update({ serverUrl: 'https://rr.example.com' });
+    await settings.update({ serverUrl: 'https://rr.newses.invalid' });
     await settings.update({ window: { x: 1, y: 2, width: 800, height: 600, maximized: false } });
     const again = await openSettings(file);
-    expect(again.get()).toMatchObject({ serverUrl: 'https://rr.example.com', window: { x: 1 } });
+    expect(again.get()).toMatchObject({ serverUrl: 'https://rr.newses.invalid', window: { x: 1 } });
     if (process.platform !== 'win32') expect((await stat(file)).mode & 0o777).toBe(0o600);
   });
 });

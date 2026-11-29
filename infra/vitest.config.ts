@@ -1,14 +1,18 @@
-import { fileURLToPath } from 'node:url';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineConfig } from 'vitest/config';
+import { filledExampleDeployConfig } from './src/example-deploy-config.ts';
+
+// Tests synthesise against the example, never a real deployment's config.
+const deployConfig = join(mkdtempSync(join(tmpdir(), 'newses-deploy-config-')), 'config.json');
+writeFileSync(deployConfig, filledExampleDeployConfig());
 
 export default defineConfig({
   test: {
     include: ['src/**/*.test.ts'],
     // Synthesising every stack takes a few seconds.
     testTimeout: 60_000,
-    // Tests synthesise against the example, never a real deployment's config.
-    env: {
-      NEWSES_DEPLOY_CONFIG: fileURLToPath(new URL('deploy.config.example.json', import.meta.url)),
-    },
+    env: { NEWSES_DEPLOY_CONFIG: deployConfig },
   },
 });

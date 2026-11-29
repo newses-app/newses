@@ -4,34 +4,36 @@ import { createShares, firstUrl, sharedLink } from './share.ts';
 
 describe('firstUrl', () => {
   it('finds the first web address in shared text', () => {
-    expect(firstUrl('https://example.com/feed.xml')).toBe('https://example.com/feed.xml');
-    expect(firstUrl('A good read https://example.com/post?id=1. Via someone')).toBe(
-      'https://example.com/post?id=1',
+    expect(firstUrl('https://newses.invalid/feed.xml')).toBe('https://newses.invalid/feed.xml');
+    expect(firstUrl('A good read https://newses.invalid/post?id=1. Via someone')).toBe(
+      'https://newses.invalid/post?id=1',
     );
-    expect(firstUrl('(see http://example.com/a)')).toBe('http://example.com/a');
+    expect(firstUrl('(see http://newses.invalid/a)')).toBe('http://newses.invalid/a');
   });
 
   it('ignores text without one', () => {
     expect(firstUrl('no links here')).toBeNull();
-    expect(firstUrl('ftp://example.com/file')).toBeNull();
+    expect(firstUrl('ftp://newses.invalid/file')).toBeNull();
   });
 });
 
 describe('sharedLink', () => {
   it('titles the page by the subject, else by the rest of the text', () => {
-    expect(sharedLink('https://example.com/post', 'A good read')).toEqual({
-      url: 'https://example.com/post',
+    expect(sharedLink('https://newses.invalid/post', 'A good read')).toEqual({
+      url: 'https://newses.invalid/post',
       title: 'A good read',
     });
-    expect(sharedLink('A good read — https://example.com/post', null)).toEqual({
-      url: 'https://example.com/post',
+    expect(sharedLink('A good read — https://newses.invalid/post', null)).toEqual({
+      url: 'https://newses.invalid/post',
       title: 'A good read',
     });
-    expect(sharedLink('https://example.com/post', 'https://example.com/post')).toEqual({
-      url: 'https://example.com/post',
+    expect(sharedLink('https://newses.invalid/post', 'https://newses.invalid/post')).toEqual({
+      url: 'https://newses.invalid/post',
       title: null,
     });
-    expect(sharedLink('no address', 'https://example.com/x')?.url).toBe('https://example.com/x');
+    expect(sharedLink('no address', 'https://newses.invalid/x')?.url).toBe(
+      'https://newses.invalid/x',
+    );
     expect(sharedLink('no address', 'none either')).toBeNull();
   });
 });
@@ -45,18 +47,18 @@ describe('createShares', () => {
         share = handler;
       },
     });
-    share('Title https://example.com/', null);
-    expect(shares.pending.value).toEqual({ url: 'https://example.com/', title: 'Title' });
-    expect(shares.take()).toEqual({ url: 'https://example.com/', title: 'Title' });
+    share('Title https://newses.invalid/', null);
+    expect(shares.pending.value).toEqual({ url: 'https://newses.invalid/', title: 'Title' });
+    expect(shares.take()).toEqual({ url: 'https://newses.invalid/', title: 'Title' });
     expect(shares.take()).toBeNull();
     share('nothing to subscribe to', null);
     expect(shares.pending.value).toBeNull();
-    shares.offer({ url: 'https://example.com/b', title: null });
-    expect(shares.take()?.url).toBe('https://example.com/b');
+    shares.offer({ url: 'https://newses.invalid/b', title: null });
+    expect(shares.take()?.url).toBe('https://newses.invalid/b');
   });
 
   it('offers a page carried across a reload onto another profile, once', () => {
-    const link = { url: 'https://example.com/post', title: 'A good read' };
+    const link = { url: 'https://newses.invalid/post', title: 'A good read' };
     createShares(webBridge).carry(link);
     expect(createShares(webBridge).pending.value).toEqual(link);
     expect(createShares(webBridge).pending.value).toBeNull();

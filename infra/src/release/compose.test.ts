@@ -67,53 +67,53 @@ describe.skipIf(!available)('docker/compose.yaml', () => {
   it('runs ntfy locked down at NTFY_HOST with the profile, and points the server at it', () => {
     const { services } = config(['compose.yaml'], {
       COMPOSE_PROFILES: 'ntfy',
-      NTFY_HOST: 'ntfy.example.com',
+      NTFY_HOST: 'ntfy.newses.invalid',
     });
     expect(services.ntfy?.environment).toMatchObject({
-      NTFY_BASE_URL: 'https://ntfy.example.com',
+      NTFY_BASE_URL: 'https://ntfy.newses.invalid',
       NTFY_AUTH_DEFAULT_ACCESS: 'deny-all',
       NTFY_AUTH_ACCESS: '*:up*:wo',
       NTFY_WEB_ROOT: 'disable',
     });
     expect(services.ntfy?.ports?.map((p) => p.published)).toEqual(['8081']);
     expect(services.worker?.environment).toMatchObject({
-      PUSH_DISTRIBUTOR_URL: 'https://ntfy.example.com',
-      PUSH_TRUSTED_HOSTS: 'ntfy.example.com',
+      PUSH_DISTRIBUTOR_URL: 'https://ntfy.newses.invalid',
+      PUSH_TRUSTED_HOSTS: 'ntfy.newses.invalid',
     });
   });
 
   it('lets only users publish when NTFY_AUTH_ACCESS denies anyone, the server with its token', () => {
     const { services } = config(['compose.yaml'], {
       COMPOSE_PROFILES: 'ntfy',
-      NTFY_HOST: 'ntfy.example.com',
+      NTFY_HOST: 'ntfy.newses.invalid',
       NTFY_AUTH_ACCESS: '*:up*:deny',
-      PUSH_TOKENS: 'ntfy.example.com=tk_abc',
+      PUSH_TOKENS: 'ntfy.newses.invalid=tk_abc',
     });
     expect(services.ntfy?.environment).toMatchObject({
       NTFY_AUTH_DEFAULT_ACCESS: 'deny-all',
       NTFY_AUTH_ACCESS: '*:up*:deny',
     });
     for (const app of [services.server, services.worker])
-      expect(app?.environment).toMatchObject({ PUSH_TOKENS: 'ntfy.example.com=tk_abc' });
+      expect(app?.environment).toMatchObject({ PUSH_TOKENS: 'ntfy.newses.invalid=tk_abc' });
   });
 
   it('routes NTFY_HOST through nginx-proxy, unpublished', () => {
     const { services } = config(['compose.yaml', 'compose.nginx-proxy.yaml'], {
       COMPOSE_PROFILES: 'ntfy',
-      NTFY_HOST: 'ntfy.example.com',
-      VIRTUAL_HOST: 'reader.example.com',
-      LETSENCRYPT_HOST: 'reader.example.com',
+      NTFY_HOST: 'ntfy.newses.invalid',
+      VIRTUAL_HOST: 'reader.newses.invalid',
+      LETSENCRYPT_HOST: 'reader.newses.invalid',
     });
     expect(services.ntfy?.environment).toMatchObject({
-      VIRTUAL_HOST: 'ntfy.example.com',
+      VIRTUAL_HOST: 'ntfy.newses.invalid',
       VIRTUAL_PORT: '80',
-      LETSENCRYPT_HOST: 'ntfy.example.com',
+      LETSENCRYPT_HOST: 'ntfy.newses.invalid',
     });
     expect(services.ntfy?.ports ?? []).toEqual([]);
     expect(Object.keys(services.ntfy?.networks ?? {}).sort()).toEqual(['default', 'proxy']);
 
     const without = config(['compose.yaml', 'compose.nginx-proxy.yaml'], {
-      VIRTUAL_HOST: 'reader.example.com',
+      VIRTUAL_HOST: 'reader.newses.invalid',
     });
     expect(without.services.ntfy).toBeUndefined();
   });
@@ -169,7 +169,7 @@ describe.skipIf(!available)('docker/compose.yaml', () => {
     const apps = config(['compose.yaml', 'compose.apps.yaml'], {
       COMPOSE_PROFILES: 'apps',
       RELEASE_TAG: 'v1.2.3',
-      PUBLIC_URL: 'https://reader.example.com',
+      PUBLIC_URL: 'https://reader.newses.invalid',
       ANDROID_KEYSTORE_BASE64: '',
       ANDROID_KEYSTORE_PASSWORD: '',
       ANDROID_KEY_ALIAS: '',
@@ -182,7 +182,7 @@ describe.skipIf(!available)('docker/compose.yaml', () => {
     expect(apps?.pull_policy).toBe('build');
     expect(apps?.environment).toMatchObject({
       RELEASE_TAG: 'v1.2.3',
-      PUBLIC_URL: 'https://reader.example.com',
+      PUBLIC_URL: 'https://reader.newses.invalid',
       APPS_PLATFORMS: 'linux,windows,android',
       WIN_PUBLISHER_NAME: '',
     });

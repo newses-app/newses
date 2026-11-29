@@ -33,7 +33,7 @@ const { t } = i18n.global;
 
 async function mounted({
   digest = true,
-  email = 'ann@example.com',
+  email = 'ann@newses.invalid',
 }: { digest?: boolean; email?: string | null } = {}) {
   api.serverInfo.mockResolvedValue({ product: 'newses', mail: true, digest });
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });

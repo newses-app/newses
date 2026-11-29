@@ -19,7 +19,7 @@ describe('sesTransport', () => {
       extra: sesOptions('newses-dev-mail'),
     });
     await mailer.send({
-      to: ['reader@example.com'],
+      to: ['reader@newses.invalid'],
       subject: 'Digest',
       html: '<p>3 unread</p>',
       text: '3 unread',

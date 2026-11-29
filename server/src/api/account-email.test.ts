@@ -104,11 +104,14 @@ describe('account email', () => {
 
   it('mails a link that confirms the address, once', async () => {
     const auth = await sessionFor(pat);
-    const requested = await call('PUT', '/account/email', auth, { email: ' pat@example.com ' });
+    const requested = await call('PUT', '/account/email', auth, { email: ' pat@newses.invalid ' });
     expect(requested.statusCode).toBe(200);
-    expect(requested.json()).toMatchObject({ email: null, pendingEmail: 'pat@example.com' });
+    expect(requested.json()).toMatchObject({ email: null, pendingEmail: 'pat@newses.invalid' });
     const [mail] = mailer.sent;
-    expect(mail).toMatchObject({ to: ['pat@example.com'], subject: 'Confirm your email address' });
+    expect(mail).toMatchObject({
+      to: ['pat@newses.invalid'],
+      subject: 'Confirm your email address',
+    });
     expect(mail?.text).toContain('for the account pat');
     expect(mail?.html).toContain(`href="${PUBLIC_URL}/confirm-email#`);
 
@@ -116,8 +119,8 @@ describe('account email', () => {
     const token = mailedToken();
     const confirmed = await call('POST', '/account/email/confirm', null, { token });
     expect(confirmed.statusCode).toBe(200);
-    expect(confirmed.json()).toEqual({ email: 'pat@example.com' });
-    expect(await user(auth)).toMatchObject({ email: 'pat@example.com', pendingEmail: null });
+    expect(confirmed.json()).toEqual({ email: 'pat@newses.invalid' });
+    expect(await user(auth)).toMatchObject({ email: 'pat@newses.invalid', pendingEmail: null });
 
     const again = await call('POST', '/account/email/confirm', null, { token });
     expect(again.statusCode).toBe(400);
@@ -126,45 +129,45 @@ describe('account email', () => {
 
   it('keeps the confirmed address until a new one is confirmed, with the newest link', async () => {
     const auth = await sessionFor(pat);
-    await call('PUT', '/account/email', auth, { email: 'pat@example.com' });
+    await call('PUT', '/account/email', auth, { email: 'pat@newses.invalid' });
     await call('POST', '/account/email/confirm', null, { token: mailedToken() });
-    await call('PUT', '/account/email', auth, { email: 'old@example.com' });
+    await call('PUT', '/account/email', auth, { email: 'old@newses.invalid' });
     const replaced = mailedToken();
-    await call('PUT', '/account/email', auth, { email: 'new@example.com' });
+    await call('PUT', '/account/email', auth, { email: 'new@newses.invalid' });
     expect(await user(auth)).toMatchObject({
-      email: 'pat@example.com',
-      pendingEmail: 'new@example.com',
+      email: 'pat@newses.invalid',
+      pendingEmail: 'new@newses.invalid',
     });
 
     const stale = await call('POST', '/account/email/confirm', null, { token: replaced });
     expect(stale.statusCode).toBe(400);
     await call('POST', '/account/email/confirm', null, { token: mailedToken() });
-    expect(await user(auth)).toMatchObject({ email: 'new@example.com', pendingEmail: null });
+    expect(await user(auth)).toMatchObject({ email: 'new@newses.invalid', pendingEmail: null });
 
     // Asking for the confirmed address again only drops a pending one, and mails nothing.
-    await call('PUT', '/account/email', auth, { email: 'other@example.com' });
+    await call('PUT', '/account/email', auth, { email: 'other@newses.invalid' });
     const sent = mailer.sent.length;
-    const same = await call('PUT', '/account/email', auth, { email: 'NEW@example.com' });
-    expect(same.json()).toMatchObject({ email: 'new@example.com', pendingEmail: null });
+    const same = await call('PUT', '/account/email', auth, { email: 'NEW@newses.invalid' });
+    expect(same.json()).toMatchObject({ email: 'new@newses.invalid', pendingEmail: null });
     expect(mailer.sent).toHaveLength(sent);
   });
 
   it('refuses a link after a day', async () => {
     const auth = await sessionFor(pat);
-    await call('PUT', '/account/email', auth, { email: 'pat@example.com' });
+    await call('PUT', '/account/email', auth, { email: 'pat@newses.invalid' });
     await db
       .update(users)
       .set({ emailTokenExpiresAt: new Date(Date.now() - 1000) })
       .where(eq(users.id, pat));
     const expired = await call('POST', '/account/email/confirm', null, { token: mailedToken() });
     expect(expired.statusCode).toBe(400);
-    expect(await user(auth)).toMatchObject({ email: null, pendingEmail: 'pat@example.com' });
+    expect(await user(auth)).toMatchObject({ email: null, pendingEmail: 'pat@newses.invalid' });
   });
 
   it("refuses a disabled account's link", async () => {
     const other = await services.users.create('dan', 'dan password');
     const auth = await sessionFor(other.id);
-    await call('PUT', '/account/email', auth, { email: 'dan@example.com' });
+    await call('PUT', '/account/email', auth, { email: 'dan@newses.invalid' });
     await services.users.update(other.id, { disabled: true });
     const refused = await call('POST', '/account/email/confirm', null, { token: mailedToken() });
     expect(refused.statusCode).toBe(400);
@@ -172,9 +175,9 @@ describe('account email', () => {
 
   it('removes the address and any pending one', async () => {
     const auth = await sessionFor(pat);
-    await call('PUT', '/account/email', auth, { email: 'pat@example.com' });
+    await call('PUT', '/account/email', auth, { email: 'pat@newses.invalid' });
     await call('POST', '/account/email/confirm', null, { token: mailedToken() });
-    await call('PUT', '/account/email', auth, { email: 'next@example.com' });
+    await call('PUT', '/account/email', auth, { email: 'next@newses.invalid' });
     const pending = mailedToken();
     expect((await call('DELETE', '/account/email', auth)).statusCode).toBe(204);
     expect(await user(auth)).toMatchObject({ email: null, pendingEmail: null });
@@ -189,7 +192,7 @@ describe('account email', () => {
       'PUT',
       '/account/email',
       auth,
-      { email: 'pat@example.com' },
+      { email: 'pat@newses.invalid' },
       {
         'accept-language': 'es-MX,en;q=0.5',
       },
@@ -200,7 +203,7 @@ describe('account email', () => {
       'PUT',
       '/account/email',
       auth,
-      { email: 'pat@example.com' },
+      { email: 'pat@newses.invalid' },
       {
         'accept-language': 'es',
       },
@@ -213,19 +216,19 @@ describe('account email', () => {
     const auth = await sessionFor(pat);
     for (const n of [1, 2, 3]) {
       const sent = await call('PUT', '/account/email', auth, {
-        email: `pat${String(n)}@example.com`,
+        email: `pat${String(n)}@newses.invalid`,
       });
       expect(sent.statusCode).toBe(200);
     }
-    const throttled = await call('PUT', '/account/email', auth, { email: 'pat4@example.com' });
+    const throttled = await call('PUT', '/account/email', auth, { email: 'pat4@newses.invalid' });
     expect(throttled.statusCode).toBe(429);
     expect(mailer.sent).toHaveLength(3);
   });
 
   it('refuses addresses that are not ones, or too long', async () => {
     const auth = await sessionFor(pat);
-    const local = 'x'.repeat(MAX_EMAIL_LENGTH - '@example.com'.length + 1);
-    for (const email of ['pat', 'pat@', `${local}@example.com`]) {
+    const local = 'x'.repeat(MAX_EMAIL_LENGTH - '@newses.invalid'.length + 1);
+    for (const email of ['pat', 'pat@', `${local}@newses.invalid`]) {
       expect((await call('PUT', '/account/email', auth, { email })).statusCode, email).toBe(400);
     }
     expect(
@@ -237,26 +240,26 @@ describe('account email', () => {
   it('says so when the mail fails, without the reason', async () => {
     const auth = await sessionFor(pat);
     mailer.failure = new Error('530 relay.internal refused');
-    const failed = await call('PUT', '/account/email', auth, { email: 'pat@example.com' });
+    const failed = await call('PUT', '/account/email', auth, { email: 'pat@newses.invalid' });
     expect(failed.statusCode).toBe(502);
     expect(failed.json()).toMatchObject({ error: 'mail_failed' });
     expect(failed.body).not.toContain('relay.internal');
   });
 
   it('needs a session to change the address', async () => {
-    expect((await call('PUT', '/account/email', null, { email: 'a@example.com' })).statusCode).toBe(
-      401,
-    );
+    expect(
+      (await call('PUT', '/account/email', null, { email: 'a@newses.invalid' })).statusCode,
+    ).toBe(401);
     expect((await call('DELETE', '/account/email', null)).statusCode).toBe(401);
   });
 
   it("shows admins each user's address", async () => {
     const auth = await sessionFor(pat);
-    await call('PUT', '/account/email', auth, { email: 'pat@example.com' });
+    await call('PUT', '/account/email', auth, { email: 'pat@newses.invalid' });
     await call('POST', '/account/email/confirm', null, { token: mailedToken() });
     const list = await call('GET', '/admin/users', await sessionFor(admin));
     expect(list.json<User[]>().find((row) => row.id === pat)).toMatchObject({
-      email: 'pat@example.com',
+      email: 'pat@newses.invalid',
     });
   });
 });
@@ -285,7 +288,7 @@ describe('account email without mail', () => {
       method: 'PUT',
       url: '/api/v1/account/email',
       headers: { cookie: `rss_session=${token}`, 'x-csrf-token': session.csrfToken ?? '' },
-      payload: { email: 'pat@example.com' },
+      payload: { email: 'pat@newses.invalid' },
     });
     expect(refused.statusCode).toBe(503);
     expect(refused.json()).toMatchObject({ error: 'mail_unavailable' });
@@ -300,7 +303,7 @@ describe('test digests', () => {
       return response.statusCode === 202 ? 'queued' : response.json<{ reason?: string }>().reason;
     };
     expect(await asked()).toBe('email_unconfirmed');
-    await call('PUT', '/account/email', auth, { email: 'pat@example.com' });
+    await call('PUT', '/account/email', auth, { email: 'pat@newses.invalid' });
     await call('POST', '/account/email/confirm', null, { token: mailedToken() });
     expect(await asked()).toBe('digest_test_empty');
     await db.delete(rateLimits);
@@ -333,7 +336,7 @@ describe('test digests', () => {
     // Sent by the job, which the worker runs.
     await runDigestJobs();
     expect(mailer.sent.at(-1)).toMatchObject({
-      to: ['pat@example.com'],
+      to: ['pat@newses.invalid'],
       subject: 'Newses test digest: 1 unread article',
     });
 

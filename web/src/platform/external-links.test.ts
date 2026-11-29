@@ -42,7 +42,7 @@ describe('routeExternalLinks', () => {
   });
 
   it('blocks other schemes without opening them', () => {
-    const { open, prevented } = click('<a data-target href="mailto:a@example.com">Mail</a>');
+    const { open, prevented } = click('<a data-target href="mailto:a@newses.invalid">Mail</a>');
     expect(open).not.toHaveBeenCalled();
     expect(prevented).toBe(true);
   });

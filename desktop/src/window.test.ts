@@ -149,23 +149,23 @@ describe('createWindow', () => {
   it('never leaves the app: other sites open in the browser, and nothing else', async () => {
     const { win } = await open();
     expect(navigate(win, 'will-navigate', 'app://newses/settings')).toBe(true);
-    expect(navigate(win, 'will-navigate', 'https://example.com/post')).toBe(false);
-    expect(shell.openExternal).toHaveBeenCalledWith('https://example.com/post');
+    expect(navigate(win, 'will-navigate', 'https://newses.invalid/post')).toBe(false);
+    expect(shell.openExternal).toHaveBeenCalledWith('https://newses.invalid/post');
     expect(navigate(win, 'will-navigate', 'file:///etc/passwd')).toBe(false);
     expect(shell.openExternal).toHaveBeenCalledOnce();
 
     expect(navigate(win, 'will-redirect', 'app://newses/all')).toBe(true);
-    expect(navigate(win, 'will-redirect', 'https://example.com/')).toBe(false);
+    expect(navigate(win, 'will-redirect', 'https://newses.invalid/')).toBe(false);
 
-    expect(win.webContents.openHandler?.({ url: 'https://example.com/a' })).toEqual({
+    expect(win.webContents.openHandler?.({ url: 'https://newses.invalid/a' })).toEqual({
       action: 'deny',
     });
     expect(win.webContents.openHandler?.({ url: 'javascript:alert(1)' })).toEqual({
       action: 'deny',
     });
     expect(shell.openExternal.mock.calls).toEqual([
-      ['https://example.com/post'],
-      ['https://example.com/a'],
+      ['https://newses.invalid/post'],
+      ['https://newses.invalid/a'],
     ]);
   });
 });

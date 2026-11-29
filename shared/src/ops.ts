@@ -46,7 +46,7 @@ export const opsHostSchema = z.object({
 
 /** Admins' minimum interval between feed checks of a host. */
 export const hostRuleSchema = z.object({
-  /** Host and port, e.g. `example.com` or `example.com:8443`. */
+  /** Host and port, e.g. `newses.app` or `newses.app:8443`. */
   host: z.string(),
   minIntervalMinutes: z.number().int(),
   updatedAt: z.iso.datetime(),

@@ -22,7 +22,7 @@ function read(response: Response | Error) {
     init: RequestInit | undefined;
   }>((resolve) => {
     readEventStream(
-      'https://rr.example.com/api/v1/events',
+      'https://rr.newses.invalid/api/v1/events',
       { authorization: 'Bearer t0k' },
       {
         onOpen: opened,
@@ -64,7 +64,7 @@ describe('readEventStream', () => {
   it('closes without reporting when the app closes it', async () => {
     const onClose = vi.fn();
     const close = readEventStream(
-      'https://rr.example.com/api/v1/events',
+      'https://rr.newses.invalid/api/v1/events',
       {},
       { onOpen: vi.fn(), onEvent: vi.fn(), onClose },
       (_url, init) =>

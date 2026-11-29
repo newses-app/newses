@@ -10,16 +10,16 @@ import {
 
 describe('normaliseServerUrl', () => {
   it('keeps the HTTPS origin of what was typed', () => {
-    expect(normaliseServerUrl(' rr.example.com ')).toBe('https://rr.example.com');
-    expect(normaliseServerUrl('https://rr.example.com:8443/all/')).toBe(
-      'https://rr.example.com:8443',
+    expect(normaliseServerUrl(' rr.newses.invalid ')).toBe('https://rr.newses.invalid');
+    expect(normaliseServerUrl('https://rr.newses.invalid:8443/all/')).toBe(
+      'https://rr.newses.invalid:8443',
     );
-    expect(normaliseServerUrl('HTTPS://RR.example.com')).toBe('https://rr.example.com');
+    expect(normaliseServerUrl('HTTPS://RR.newses.invalid')).toBe('https://rr.newses.invalid');
   });
 
   it('refuses plain HTTP and other schemes', () => {
-    expect(normaliseServerUrl('http://rr.example.com')).toBeNull();
-    expect(normaliseServerUrl('ftp://rr.example.com')).toBeNull();
+    expect(normaliseServerUrl('http://rr.newses.invalid')).toBeNull();
+    expect(normaliseServerUrl('ftp://rr.newses.invalid')).toBeNull();
     expect(normaliseServerUrl('javascript:alert(1)')).toBeNull();
     expect(normaliseServerUrl('')).toBeNull();
     expect(normaliseServerUrl('https://')).toBeNull();
@@ -81,20 +81,20 @@ describe('checkServer', () => {
       calls.push([url instanceof Request ? url.url : url.toString(), init]);
       return Promise.resolve(Response.json(info(API_VERSION.major, API_VERSION.minor)));
     };
-    const result = await checkServer('https://rr.example.com', fetch);
+    const result = await checkServer('https://rr.newses.invalid', fetch);
     expect(result).toMatchObject({ status: 'ok', info: { version: 'abc1234' } });
-    expect(calls[0]?.[0]).toBe('https://rr.example.com/api/v1/server');
+    expect(calls[0]?.[0]).toBe('https://rr.newses.invalid/api/v1/server');
     expect(calls[0]?.[1]?.credentials).toBe('omit');
   });
 
   it('reports failures as unreachable', async () => {
     const refused: typeof globalThis.fetch = () => Promise.reject(new TypeError('Failed'));
-    expect(await checkServer('https://rr.example.com', refused)).toEqual({
+    expect(await checkServer('https://rr.newses.invalid', refused)).toEqual({
       status: 'unreachable',
     });
     const missing: typeof globalThis.fetch = () =>
       Promise.resolve(new Response('Not found', { status: 404 }));
-    expect(await checkServer('https://rr.example.com', missing)).toEqual({
+    expect(await checkServer('https://rr.newses.invalid', missing)).toEqual({
       status: 'unreachable',
     });
   });

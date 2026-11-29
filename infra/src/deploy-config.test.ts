@@ -1,14 +1,20 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { deployConfigSchema } from './deploy-config.ts';
+import { exampleDeployConfigText, filledExampleDeployConfig } from './example-deploy-config.ts';
 
-const example = JSON.parse(
-  readFileSync(new URL('../deploy.config.example.json', import.meta.url), 'utf8'),
-) as Record<string, unknown>;
+const example = JSON.parse(filledExampleDeployConfig()) as Record<string, unknown>;
 const parse = (changes: Record<string, unknown>) =>
   deployConfigSchema.safeParse({ ...example, ...changes });
 
 describe('deploy config', () => {
+  it('refuses the example until its <your-domain> is replaced', () => {
+    const result = deployConfigSchema.safeParse(JSON.parse(exampleDeployConfigText()));
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((issue) => issue.path.join('.'))).toEqual(
+      expect.arrayContaining(['hostedZone.zoneName', 'stages.0.domainName']),
+    );
+  });
+
   it("needs the first admin's login, and refuses well-known ones", () => {
     expect(parse({}).success).toBe(true);
     expect(parse({ adminLogin: undefined }).success).toBe(false);

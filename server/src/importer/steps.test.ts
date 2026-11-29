@@ -25,7 +25,7 @@ let adminHash = '';
 const SOURCE_ROWS = `
   -- The admin's TTRSS predates digest preferences: theirs is on in the user's row.
   INSERT INTO ttrss_users (id, login, pwd_hash, access_level, email, email_digest) VALUES
-    (1, 'admin', 'x', 10, 'boss@example.com', true), (2, 'pat', 'x', 0, ' pat@example.com ', false),
+    (1, 'admin', 'x', 10, 'boss@newses.invalid', true), (2, 'pat', 'x', 0, ' pat@newses.invalid ', false),
     (3, 'bad name!', 'x', 0, '', false);
   -- World (10) is listed before its parent News (20).
   INSERT INTO ttrss_feed_categories (id, owner_uid, title, parent_cat, order_id) VALUES
@@ -122,13 +122,13 @@ describe('TTRSS import steps', () => {
     // Nothing is mailed: the address waits for its owner to ask for a link.
     expect(await userNamed('pat')).toMatchObject({
       email: null,
-      pendingEmail: 'pat@example.com',
+      pendingEmail: 'pat@newses.invalid',
       emailTokenHash: null,
     });
-    expect(await userNamed('Admin')).toMatchObject({ pendingEmail: 'boss@example.com' });
+    expect(await userNamed('Admin')).toMatchObject({ pendingEmail: 'boss@newses.invalid' });
     expect(report.notes('pat')).toContainEqual(
       expect.objectContaining({
-        text: 'email pat@example.com waits for confirmation in Settings > Account',
+        text: 'email pat@newses.invalid waits for confirmation in Settings > Account',
       }),
     );
 
@@ -136,15 +136,17 @@ describe('TTRSS import steps', () => {
     await db.delete(importMap);
     await db
       .insert(users)
-      .values({ login: 'Admin', passwordHash: adminHash, email: 'own@example.com' });
+      .values({ login: 'Admin', passwordHash: adminHash, email: 'own@newses.invalid' });
     await sourceDb.pool.query("UPDATE ttrss_users SET email = 'pat at home' WHERE id = 2");
     try {
       report = await run();
     } finally {
-      await sourceDb.pool.query("UPDATE ttrss_users SET email = ' pat@example.com ' WHERE id = 2");
+      await sourceDb.pool.query(
+        "UPDATE ttrss_users SET email = ' pat@newses.invalid ' WHERE id = 2",
+      );
     }
     expect(await userNamed('Admin')).toMatchObject({
-      email: 'own@example.com',
+      email: 'own@newses.invalid',
       pendingEmail: null,
     });
     expect(await userNamed('pat')).toMatchObject({ pendingEmail: null });

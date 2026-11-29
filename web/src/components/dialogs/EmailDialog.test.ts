@@ -30,7 +30,7 @@ const SHARE_ID = '5f0c2c1e-8d7a-4b7e-9c1a-2f3d4e5f6a7b';
 
 async function opened({
   mail = true,
-  email = 'ann@example.com',
+  email = 'ann@newses.invalid',
   entry = ENTRY,
 }: { mail?: boolean; email?: string | null; entry?: Entry } = {}) {
   api.serverInfo.mockResolvedValue({ product: 'newses', mail });
@@ -85,12 +85,12 @@ describe('EmailDialog', () => {
   it('sends the article to the addresses typed, with the note', async () => {
     const ui = await opened();
     expect(dialogText()).toContain(
-      withoutIsolates(t('email.replyHint', { email: 'ann@example.com' })),
+      withoutIsolates(t('email.replyHint', { email: 'ann@newses.invalid' })),
     );
-    await fill('bo@example.com, cy@example.com', 'Look at this');
+    await fill('bo@newses.invalid, cy@newses.invalid', 'Look at this');
     await submit();
     expect(api.entries.email).toHaveBeenCalledWith(7, {
-      to: ['bo@example.com', 'cy@example.com'],
+      to: ['bo@newses.invalid', 'cy@newses.invalid'],
       include: 'content',
       note: 'Look at this',
     });
@@ -103,9 +103,12 @@ describe('EmailDialog', () => {
   it('sends a link instead, where the article has one', async () => {
     await opened();
     await overlay().get('input[value="link"]').setValue(true);
-    await fill('bo@example.com');
+    await fill('bo@newses.invalid');
     await submit();
-    expect(api.entries.email).toHaveBeenCalledWith(7, { to: ['bo@example.com'], include: 'link' });
+    expect(api.entries.email).toHaveBeenCalledWith(7, {
+      to: ['bo@newses.invalid'],
+      include: 'link',
+    });
   });
 
   it('offers only the whole article without a link', async () => {
@@ -134,7 +137,7 @@ describe('EmailDialog', () => {
   it('keeps the dialog open and says why sending failed', async () => {
     api.entries.email.mockRejectedValue(new ApiError(502, 'mail_failed', 'failed', null));
     const ui = await opened();
-    await fill('bo@example.com');
+    await fill('bo@newses.invalid');
     await submit();
     expect(ui.emailEntry).not.toBeNull();
     expect(ui.notice).toEqual({ text: t('errors.code.mail_failed'), error: true });

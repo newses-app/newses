@@ -149,9 +149,9 @@ beforeEach(async () => {
   const [a, b, c] = await db
     .insert(users)
     .values([
-      { login: 'alice', passwordHash: 'x', email: 'alice@example.com' },
+      { login: 'alice', passwordHash: 'x', email: 'alice@newses.invalid' },
       { login: 'bob', passwordHash: 'x' },
-      { login: 'carol', passwordHash: 'x', email: 'carol@example.com' },
+      { login: 'carol', passwordHash: 'x', email: 'carol@newses.invalid' },
     ])
     .returning();
   alice = a?.id ?? 0;
@@ -227,7 +227,7 @@ describe('DigestService', () => {
     expect(await digest.sendDue()).toBe(1);
     const [mail] = mailer.sent;
     expect(mail).toMatchObject({
-      to: ['alice@example.com'],
+      to: ['alice@newses.invalid'],
       subject: 'Newses digest: 3 unread articles',
     });
     expect(mail?.unsubscribeUrl).toMatch(
@@ -370,8 +370,8 @@ describe('DigestService', () => {
     expect(await digest.sendDue({ limit: 1 })).toBe(1);
     expect(await digest.sendDue({ limit: 1 })).toBe(0);
     expect(mailer.sent.map((mail) => mail.to[0]).sort()).toEqual([
-      'alice@example.com',
-      'carol@example.com',
+      'alice@newses.invalid',
+      'carol@newses.invalid',
     ]);
   });
 
@@ -581,8 +581,8 @@ describe('DigestService', () => {
     const [again] = digest.takeJobs() as [Jobs['digest.send']];
     expect(await digest.runJob(again)).toBe(true);
     expect(mailer.sent.map((mail) => mail.to)).toEqual([
-      ['carol@example.com'],
-      ['alice@example.com'],
+      ['carol@newses.invalid'],
+      ['alice@newses.invalid'],
     ]);
   });
 
@@ -715,7 +715,7 @@ describe('test digests', () => {
     expect(given.map((input) => input.entries.map((e) => e.title))).toEqual([['Vote 3']]);
     const [mail] = mailer.sent;
     expect(mail).toMatchObject({
-      to: ['alice@example.com'],
+      to: ['alice@newses.invalid'],
       subject: 'Newses test digest: 1 unread article',
     });
     expect(mail?.unsubscribeUrl).toBeUndefined();

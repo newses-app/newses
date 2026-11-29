@@ -391,7 +391,7 @@ const AUDIT_EVENTS = [
           v-model="ruleHost"
           :label="t('ops.host')"
           dir="ltr"
-          :placeholder="t('ops.hostExample')"
+          :placeholder="t('ops.hostPlaceholder')"
           density="compact"
           hide-details
           class="flex-grow-1"

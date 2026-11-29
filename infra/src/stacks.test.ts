@@ -318,12 +318,12 @@ describe('App', () => {
       expect(env).not.toHaveProperty('PUSH_DISTRIBUTOR_URL');
     }
     for (const env of variables(
-      stage('Home', 'https://git.example/fork', 'https://ntfy.example.com'),
+      stage('Home', 'https://git.example/fork', 'https://ntfy.newses.invalid'),
     ))
       expect(env).toMatchObject({
         INSTANCE_NAME: 'Home',
         SOURCE_URL: 'https://git.example/fork',
-        PUSH_DISTRIBUTOR_URL: 'https://ntfy.example.com',
+        PUSH_DISTRIBUTOR_URL: 'https://ntfy.newses.invalid',
       });
   });
 
@@ -420,8 +420,8 @@ describe('App', () => {
 
   it('emails users through SES from the stage domain when the stage sets mail', () => {
     app.hasResourceProperties('AWS::SES::EmailIdentity', {
-      EmailIdentity: 'reader-dev.example.com',
-      MailFromAttributes: { MailFromDomain: 'bounce.reader-dev.example.com' },
+      EmailIdentity: 'reader-dev.newses.invalid',
+      MailFromAttributes: { MailFromDomain: 'bounce.reader-dev.newses.invalid' },
     });
     app.hasResourceProperties('AWS::SES::ConfigurationSet', {
       Name: 'newses-dev-mail',
@@ -684,7 +684,7 @@ describe('Downloads', () => {
       ResponseHeadersPolicyConfig: Match.objectLike({
         Name: 'newses-dev-downloads-headers',
         CorsConfig: Match.objectLike({
-          AccessControlAllowOrigins: { Items: ['https://dev.example.com'] },
+          AccessControlAllowOrigins: { Items: ['https://dev.newses.invalid'] },
           AccessControlAllowMethods: { Items: ['GET', 'HEAD'] },
           AccessControlAllowCredentials: false,
           OriginOverride: true,

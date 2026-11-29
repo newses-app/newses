@@ -87,7 +87,7 @@ describe('mavenLicenses', () => {
         components: [
           maven('plain', [{ license: { id: 'Apache-2.0' } }]),
           maven('dual', [{ license: { id: 'MIT' } }, { license: { id: 'Apache-2.0' } }]),
-          maven('named', [{ license: { name: 'License', url: 'https://example.com/LICENSE' } }]),
+          maven('named', [{ license: { name: 'License', url: 'https://newses.invalid/LICENSE' } }]),
           { ...maven('npm', []), purl: 'pkg:npm/npm@1.0' },
           {
             ...maven('project', []),
@@ -98,7 +98,7 @@ describe('mavenLicenses', () => {
             name: 'ionfilesystem-android',
             version: '1.1.1',
             purl: 'pkg:maven/io.ionic.libs/ionfilesystem-android@1.1.1?type=aar',
-            licenses: [{ license: { name: 'License', url: 'https://example.com/ion' } }],
+            licenses: [{ license: { name: 'License', url: 'https://newses.invalid/ion' } }],
           },
         ],
       }),
@@ -107,14 +107,14 @@ describe('mavenLicenses', () => {
         name: 'io.ionic.libs:ionfilesystem-android',
         version: '1.1.1',
         license: 'MIT',
-        url: 'https://example.com/ion',
+        url: 'https://newses.invalid/ion',
       },
       { name: 'org.example:dual', version: '1.0', license: 'MIT AND Apache-2.0' },
       {
         name: 'org.example:named',
         version: '1.0',
         license: 'UNKNOWN',
-        url: 'https://example.com/LICENSE',
+        url: 'https://newses.invalid/LICENSE',
       },
       {
         name: 'org.example:plain',

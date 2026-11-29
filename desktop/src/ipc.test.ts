@@ -121,11 +121,11 @@ describe('registerBridge', () => {
 
   it('opens web links in the browser, and nothing else', async () => {
     await setup();
-    await call('openExternal', 'https://example.com/post');
+    await call('openExternal', 'https://newses.invalid/post');
     await call('openExternal', 'file:///etc/passwd');
-    await call('openExternal', `https://example.com/${'a'.repeat(8192)}`);
+    await call('openExternal', `https://newses.invalid/${'a'.repeat(8192)}`);
     await call('openExternal', 42);
-    expect(shell.openExternal.mock.calls).toEqual([['https://example.com/post']]);
+    expect(shell.openExternal.mock.calls).toEqual([['https://newses.invalid/post']]);
   });
 
   it('opens a new mail with a shared link, and only that', async () => {
@@ -138,9 +138,9 @@ describe('registerBridge', () => {
     await expect(call('shareLink', { ...link, url: 'file:///etc/passwd' })).rejects.toThrow(
       'Invalid link',
     );
-    await expect(call('shareLink', { ...link, url: 'mailto:someone@example.com' })).rejects.toThrow(
-      'Invalid link',
-    );
+    await expect(
+      call('shareLink', { ...link, url: 'mailto:someone@newses.invalid' }),
+    ).rejects.toThrow('Invalid link');
     await expect(call('shareLink', { ...link, title: 'x'.repeat(301) })).rejects.toThrow(
       'Invalid title',
     );

@@ -5,6 +5,11 @@ import { isReservedAdminLogin, loginNameSchema } from '@newses/shared';
 import { z } from 'zod';
 import { REPO_ROOT, type StageConfig } from './config.ts';
 
+/** A domain name; the example's `<your-domain>` fails it until it is replaced. */
+const domainName = z
+  .string()
+  .regex(/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i, "a domain name; replace the example's <your-domain>");
+
 const stageSchema = z.object({
   name: z.enum(['dev', 'prod']),
   branch: z.string().min(1),
@@ -13,7 +18,7 @@ const stageSchema = z.object({
     tagsIncludes: z.array(z.string()).min(1),
     tagsExcludes: z.array(z.string()).optional(),
   }),
-  domainName: z.string().min(1),
+  domainName,
   retainData: z.boolean(),
   backupDays: z.int().min(1),
   compatTrace: z.boolean(),
@@ -24,7 +29,9 @@ const stageSchema = z.object({
   pushDistributorUrl: z.url({ protocol: /^https$/ }).optional(),
   pushTokens: z.boolean().optional(),
   mail: z.boolean().optional(),
-  downloadsCorsOrigins: z.array(z.string().regex(/^https:\/\/[^/]+$/)).optional(),
+  downloadsCorsOrigins: z
+    .array(z.string().regex(/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i, 'an https:// origin'))
+    .optional(),
   // No tag or digest: the release pipeline adds those.
   imageRepository: z
     .string()
@@ -57,7 +64,7 @@ export const deployConfigSchema = z
     /** Covers every stage's domain; CloudFront requires certificates from us-east-1. */
     certificateArn: z.string().startsWith('arn:aws:acm:us-east-1:'),
     /** The Route 53 zone every stage's domain is directly under. */
-    hostedZone: z.object({ zoneName: z.string().min(1), hostedZoneId: z.string().min(1) }),
+    hostedZone: z.object({ zoneName: domainName, hostedZoneId: z.string().min(1) }),
     /**
      * AWS Distro for OpenTelemetry (JavaScript) Lambda layer; ARNs are regional and versioned,
      * listed at https://aws-otel.github.io/docs/getting-started/lambda.

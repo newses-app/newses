@@ -177,7 +177,7 @@ describe('addDistributions', () => {
     const root = deliverableRoot('mobile', '1.2.3', 'https://github.com/owner/newses');
     const result = addDistributions(mergeBoms([], root), [
       {
-        url: 'https://reader.example.com/downloads/1.2.3/newses-1.2.3-android.apk',
+        url: 'https://reader.newses.invalid/downloads/1.2.3/newses-1.2.3-android.apk',
         sha256: 'abc',
       },
     ]);
@@ -185,7 +185,7 @@ describe('addDistributions', () => {
       { type: 'vcs', url: 'https://github.com/owner/newses' },
       {
         type: 'distribution',
-        url: 'https://reader.example.com/downloads/1.2.3/newses-1.2.3-android.apk',
+        url: 'https://reader.newses.invalid/downloads/1.2.3/newses-1.2.3-android.apk',
         hashes: [{ alg: 'SHA-256', content: 'abc' }],
       },
     ]);
