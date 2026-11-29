@@ -3,7 +3,7 @@
 The contract [Newses](https://newses.app) server plugins are written against, and a test kit for them. The [plugin author guide](https://newses.app/guide/plugin-authors) covers hooks, the context, limits, testing, publishing, and installing; [newses-plugin-template](https://github.com/newses-app/newses-plugin-template) is a repository to start from.
 
 ```sh
-npm install --save-dev @newses/plugin-api zod @types/node
+pnpm add -D @newses/plugin-api zod @types/node
 ```
 
 List `@newses/plugin-api` and `zod` as peer dependencies too: the server provides both, and a plugin that brings its own `zod` is refused.
