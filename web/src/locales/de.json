@@ -114,6 +114,7 @@
       "body_too_large": "Das ist zu groß zum Senden.",
       "category_into_itself": "Eine Kategorie kann nicht in sich selbst verschoben werden.",
       "category_name_taken": "Dort gibt es bereits eine Kategorie namens „{name}“.",
+      "digest_test_empty": "Am letzten Tag sind keine ungelesenen Artikel für eine Testübersicht angekommen.",
       "email_link_invalid": "Dieser Link ist abgelaufen oder wurde durch einen neueren ersetzt. Fordere in den Einstellungen unter Konto einen neuen an.",
       "email_unconfirmed": "Füge zuerst in den Einstellungen unter Konto deine E-Mail-Adresse hinzu und bestätige sie.",
       "feed_host_paused": "Der Host des Feeds hat gebeten, ihn vorerst nicht erneut abzurufen.",
@@ -141,6 +142,13 @@
       "opml_invalid": "Das ist keine gültige OPML-Datei.",
       "opml_too_deep": "Die Ordner sind tiefer als {max} Ebenen verschachtelt.",
       "opml_too_many": "Es können höchstens {max} Feeds und Ordner auf einmal importiert werden.",
+      "plugin_host_not_approved": "{host} ist für dieses Plugin nicht freigegeben. Bitte die Administration, den Host freizugeben.",
+      "plugin_hosts_limit": "Für ein Plugin können höchstens {max} Hosts freigegeben werden.",
+      "plugin_no_user_settings": "Dieses Plugin hat keine eigenen Einstellungen für dich.",
+      "plugin_off": "Schalte das Plugin ein und speichere Einstellungen, die es akzeptiert, bevor du es testest.",
+      "plugin_setting_unknown": "Das Plugin hat keine Einstellung „{name}“.",
+      "plugin_settings_invalid": "Das Plugin kann diese Einstellungen nicht verwenden: {detail}",
+      "plugin_settings_too_large": "Diese Einstellungen sind zu groß.",
       "tag_empty": "Das Schlagwort ist leer.",
       "theme_limit": "Du kannst höchstens {max} Themes haben.",
       "theme_name_taken": "Es gibt bereits ein Theme namens „{name}“.",
@@ -160,6 +168,7 @@
     "title": "Mit einem Server verbinden",
     "prompt": "Gib die Adresse deines Newses-Servers ein.",
     "address": "Serveradresse",
+    "addressPlaceholder": "Domainname oder https://-Adresse",
     "submit": "Verbinden",
     "changeHint": "Du bleibst hier angemeldet, und wenn du dich wieder mit diesem Server verbindest, bist du gleich wieder da.",
     "invalid": "Gib eine https://-Adresse ein.",
@@ -249,6 +258,7 @@
     "fresh": "Aktuell",
     "starred": "Favoriten",
     "published": "Veröffentlicht",
+    "kept": "Aufbewahrt",
     "read": "Zuletzt gelesen"
   },
   "tree": {
@@ -501,7 +511,8 @@
     "label": "Sortieren",
     "newest": "Neueste zuerst",
     "oldest": "Älteste zuerst",
-    "title": "Nach Titel"
+    "title": "Nach Titel",
+    "score": "Nach Bewertung"
   },
   "layout": {
     "label": "Layout",
@@ -734,6 +745,7 @@
       "account": "Mein Konto",
       "users": "Konten",
       "operations": "Betrieb",
+      "plugins": "Plugins",
       "about": "Über"
     },
     "reading": "Lesen",
@@ -933,7 +945,10 @@
       "day": "Tag",
       "time": "Uhrzeit",
       "timeZone": "Zeitzone",
-      "markRead": "Artikel einer Übersicht als gelesen markieren"
+      "markRead": "Artikel einer Übersicht als gelesen markieren",
+      "sendTest": "Testübersicht senden",
+      "testHint": "Mailt dir jetzt die ungelesenen Artikel des letzten Tages, mit dem, was deine Plugins hinzufügen. Dein Zeitplan bleibt, wie er ist, und nichts wird als gelesen markiert.",
+      "testQueued": "Eine Testübersicht ist unterwegs an deine E-Mail-Adresse."
     }
   },
   "users": {
@@ -1060,6 +1075,7 @@
     "hostsHint": "Anfragen an jede Website, die meisten zuerst. Mehr als {budget} Anfragen an eine Website in einer Stunde lösen einen Alarm aus.",
     "hostTrend": "Anfragen pro Stunde (oben) und fehlgeschlagene oder gedrosselte Anfragen (unten).",
     "host": "Website",
+    "hostPlaceholder": "Hostname, optional mit :Port",
     "requests": "Anfragen",
     "peakHour": "Spitzenstunde",
     "notModified": "Unverändert",
@@ -1102,5 +1118,60 @@
     "by": "Von",
     "address": "Adresse",
     "more": "Mehr laden"
+  },
+  "plugins": {
+    "experimental": "Plugins laufen im Server mit all seinen Zugriffsrechten, und die Art, wie sie geschrieben werden, kann sich noch ändern. Installiere nur Plugins, denen du vertraust.",
+    "noneInstalled": "Es sind keine Plugins installiert. Wer den Server betreibt, fügt sie bei der Bereitstellung hinzu.",
+    "noneOn": "Für diesen Server sind keine Plugins eingeschaltet.",
+    "version": "Version {version}",
+    "serverSettings": "Für diesen Server",
+    "serverSettingsOf": "Servereinstellungen von {name}",
+    "onForServer": "Für diesen Server eingeschaltet",
+    "approvedHosts": "Freigegebene Hosts",
+    "approvedHostsHint": "Die Hosts, an die dieses Plugin Daten senden darf.",
+    "approvedHostsAsked": "Die Hosts, an die dieses Plugin Daten senden darf. Es fordert {hosts} an.",
+    "mySettings": "Für mich",
+    "mySettingsOf": "Meine Einstellungen von {name}",
+    "onForMe": "Für mich eingeschaltet",
+    "urlHint": "Auf {hosts}",
+    "urlNoHosts": "Die Administration muss den Host dieser Adresse zuerst freigeben.",
+    "secretSet": "Gespeichert. Gib einen neuen Wert ein, um ihn zu ersetzen.",
+    "secretCleared": "Wird beim Speichern gelöscht.",
+    "clearSecret": "{name} löschen",
+    "unsupported": "{name} kann hier nicht geändert werden und behält den gespeicherten Wert.",
+    "addItem": "Hinzufügen",
+    "removeItem": "Eintrag {number} entfernen",
+    "noFeeds": "Keine Feeds ausgewählt",
+    "feedGone": "Ein abbestellter Feed (#{id})",
+    "save": "Speichern",
+    "saved": "Einstellungen gespeichert.",
+    "turnedOff": "Nach {count} fehlgeschlagenen Ausführungen in Folge ausgeschaltet, die letzte {failure}. Schalte es wieder ein, sobald die Ursache behoben ist.",
+    "turnedOffMine": "Für dich nach {count} fehlgeschlagenen Ausführungen in Folge ausgeschaltet, die letzte {failure}. Prüfe deine Einstellungen und schalte es dann wieder ein.",
+    "turnedOffSaying": "Nach {count} fehlgeschlagenen Ausführungen in Folge ausgeschaltet, die letzte mit der Meldung: {detail}. Schalte es wieder ein, sobald die Ursache behoben ist.",
+    "turnedOffMineSaying": "Für dich nach {count} fehlgeschlagenen Ausführungen in Folge ausgeschaltet, die letzte mit der Meldung: {detail}. Prüfe deine Einstellungen und schalte es dann wieder ein.",
+    "failure": {
+      "error": "mit einem Fehler",
+      "timeout": "wegen Zeitüberschreitung",
+      "invalid": "mit einem unbrauchbaren Ergebnis"
+    },
+    "sendTest": "Test senden",
+    "testHint": "Verwendet die gespeicherten Einstellungen.",
+    "testDigestHint": "Verwendet die gespeicherten Einstellungen und mailt dir eine Testübersicht deiner ungelesenen Artikel des letzten Tages, mit dem, was deine Plugins hinzufügen.",
+    "testPassed": "Test bestanden: {message}",
+    "testPassedQuietly": "Test bestanden.",
+    "testFailed": "Test fehlgeschlagen: {message}",
+    "testFailure": {
+      "error": "Test mit einem Fehler fehlgeschlagen.",
+      "timeout": "Zeitüberschreitung beim Test.",
+      "invalid": "Test fehlgeschlagen: Das Plugin hat ein unbrauchbares Ergebnis geliefert."
+    },
+    "removeMine": "Meine Einstellungen entfernen",
+    "removeMineConfirm": "Deine Einstellungen von {name} und alles, was es für dich speichert, entfernen?",
+    "removedMine": "Deine Einstellungen wurden entfernt.",
+    "uninstalled": "Nicht mehr installiert",
+    "uninstalledHint": "Ihre Einstellungen und Daten bleiben erhalten, bis du sie entfernst.",
+    "removeSettings": "Einstellungen entfernen",
+    "removeSettingsConfirm": "Die Einstellungen von {id}, die aller Konten, und seine Daten entfernen?",
+    "removed": "Einstellungen entfernt."
   }
 }

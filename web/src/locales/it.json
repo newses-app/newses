@@ -114,6 +114,7 @@
       "body_too_large": "È troppo grande per essere inviato.",
       "category_into_itself": "Una categoria non può essere spostata dentro sé stessa.",
       "category_name_taken": "In questa posizione esiste già una categoria \"{name}\".",
+      "digest_test_empty": "Nell'ultimo giorno non sono arrivati articoli non letti da mettere in un riepilogo di prova.",
       "email_link_invalid": "Questo link è scaduto o è stato sostituito da uno più recente. Chiedine uno nuovo nelle impostazioni, in Account.",
       "email_unconfirmed": "Prima aggiungi e conferma il tuo indirizzo email nelle impostazioni, in Account.",
       "feed_host_paused": "Il server del feed ha chiesto di attendere prima di essere interrogato di nuovo.",
@@ -141,6 +142,13 @@
       "opml_invalid": "Non è un file OPML valido.",
       "opml_too_deep": "Le cartelle sono annidate su più di {max} livelli.",
       "opml_too_many": "Si possono importare al massimo {max} feed e cartelle alla volta.",
+      "plugin_host_not_approved": "{host} non è approvato per questo plugin. Chiedi a un amministratore di approvarlo.",
+      "plugin_hosts_limit": "Per un plugin si possono approvare al massimo {max} host.",
+      "plugin_no_user_settings": "Questo plugin non ha impostazioni personali.",
+      "plugin_off": "Prima di provarlo, attiva il plugin e salva delle impostazioni che accetta.",
+      "plugin_setting_unknown": "Il plugin non ha l'impostazione “{name}”.",
+      "plugin_settings_invalid": "Il plugin non può usare queste impostazioni: {detail}",
+      "plugin_settings_too_large": "Queste impostazioni sono troppo grandi.",
       "tag_empty": "Il tag è vuoto.",
       "theme_limit": "Puoi avere al massimo {max} temi.",
       "theme_name_taken": "Esiste già un tema \"{name}\".",
@@ -160,6 +168,7 @@
     "title": "Connettiti a un server",
     "prompt": "Inserisci l'indirizzo del tuo server Newses.",
     "address": "Indirizzo del server",
+    "addressPlaceholder": "Nome di dominio o indirizzo https://",
     "submit": "Connetti",
     "changeHint": "La sessione su questo server resta aperta: se ti ci connetti di nuovo, la ritrovi.",
     "invalid": "Inserisci un indirizzo https://.",
@@ -249,6 +258,7 @@
     "fresh": "Recenti",
     "starred": "Preferiti",
     "published": "Pubblicati",
+    "kept": "Conservati",
     "read": "Letti di recente"
   },
   "tree": {
@@ -501,7 +511,8 @@
     "label": "Ordina",
     "newest": "Prima i più recenti",
     "oldest": "Prima i meno recenti",
-    "title": "Per titolo"
+    "title": "Per titolo",
+    "score": "Per punteggio"
   },
   "layout": {
     "label": "Layout",
@@ -734,6 +745,7 @@
       "account": "Account",
       "users": "Utenti",
       "operations": "Operazioni",
+      "plugins": "Plugin",
       "about": "Informazioni"
     },
     "reading": "Lettura",
@@ -933,7 +945,10 @@
       "day": "Giorno",
       "time": "Ora",
       "timeZone": "Fuso orario",
-      "markRead": "Segna come letti gli articoli di un riepilogo"
+      "markRead": "Segna come letti gli articoli di un riepilogo",
+      "sendTest": "Invia un riepilogo di prova",
+      "testHint": "Ti invia subito via email gli articoli non letti dell'ultimo giorno, con ciò che aggiungono i tuoi plugin. La tua programmazione resta invariata e nulla viene segnato come letto.",
+      "testQueued": "Un riepilogo di prova è in arrivo al tuo indirizzo email."
     }
   },
   "users": {
@@ -1060,6 +1075,7 @@
     "hostsHint": "Richieste a ogni sito, dal più attivo. Più di {budget} richieste a un sito in un'ora generano un avviso.",
     "hostTrend": "Richieste all'ora (sopra) e richieste non riuscite o limitate (sotto).",
     "host": "Sito",
+    "hostPlaceholder": "Nome host, facoltativamente con :porta",
     "requests": "Richieste",
     "peakHour": "Ora di punta",
     "notModified": "Invariate",
@@ -1102,5 +1118,60 @@
     "by": "Da",
     "address": "Indirizzo",
     "more": "Carica altri"
+  },
+  "plugins": {
+    "experimental": "I plugin vengono eseguiti nel server con tutti i suoi accessi, e il modo in cui si scrivono può ancora cambiare. Installa solo plugin di cui ti fidi.",
+    "noneInstalled": "Non ci sono plugin installati. Chi gestisce il server li aggiunge quando lo distribuisce.",
+    "noneOn": "Nessun plugin è attivo su questo server.",
+    "version": "Versione {version}",
+    "serverSettings": "Per questo server",
+    "serverSettingsOf": "Impostazioni del server di {name}",
+    "onForServer": "Attivo per questo server",
+    "approvedHosts": "Host approvati",
+    "approvedHostsHint": "Gli host a cui questo plugin può inviare dati.",
+    "approvedHostsAsked": "Gli host a cui questo plugin può inviare dati. Richiede {hosts}.",
+    "mySettings": "Per me",
+    "mySettingsOf": "Le mie impostazioni di {name}",
+    "onForMe": "Attivo per me",
+    "urlHint": "Su {hosts}",
+    "urlNoHosts": "Un amministratore deve prima approvare l'host di questo indirizzo.",
+    "secretSet": "Salvato. Inserisci un nuovo valore per sostituirlo.",
+    "secretCleared": "Viene cancellato quando salvi.",
+    "clearSecret": "Cancella {name}",
+    "unsupported": "{name} non si può modificare qui e mantiene il valore salvato.",
+    "addItem": "Aggiungi",
+    "removeItem": "Rimuovi l'elemento {number}",
+    "noFeeds": "Nessun feed scelto",
+    "feedGone": "Un feed a cui hai annullato l'iscrizione (#{id})",
+    "save": "Salva",
+    "saved": "Impostazioni salvate.",
+    "turnedOff": "Disattivato dopo {count} esecuzioni non riuscite di seguito, l'ultima {failure}. Riattivalo quando la causa è risolta.",
+    "turnedOffMine": "Disattivato per te dopo {count} esecuzioni non riuscite di seguito, l'ultima {failure}. Controlla le tue impostazioni, poi riattivalo.",
+    "turnedOffSaying": "Disattivato dopo {count} esecuzioni non riuscite di seguito, l'ultima con il messaggio: {detail}. Riattivalo quando la causa è risolta.",
+    "turnedOffMineSaying": "Disattivato per te dopo {count} esecuzioni non riuscite di seguito, l'ultima con il messaggio: {detail}. Controlla le tue impostazioni, poi riattivalo.",
+    "failure": {
+      "error": "con un errore",
+      "timeout": "per tempo scaduto",
+      "invalid": "con un risultato inutilizzabile"
+    },
+    "sendTest": "Invia prova",
+    "testHint": "Usa le impostazioni salvate.",
+    "testDigestHint": "Usa le impostazioni salvate e ti invia via email un riepilogo di prova dei tuoi articoli non letti dell'ultimo giorno, con ciò che vi aggiungono i tuoi plugin.",
+    "testPassed": "Prova superata: {message}",
+    "testPassedQuietly": "Prova superata.",
+    "testFailed": "Prova non riuscita: {message}",
+    "testFailure": {
+      "error": "La prova non è riuscita a causa di un errore.",
+      "timeout": "Tempo scaduto per la prova.",
+      "invalid": "Prova non riuscita: il plugin ha dato un risultato inutilizzabile."
+    },
+    "removeMine": "Rimuovi le mie impostazioni",
+    "removeMineConfirm": "Rimuovere le tue impostazioni di {name} e ciò che conserva per te?",
+    "removedMine": "Le tue impostazioni sono state rimosse.",
+    "uninstalled": "Non più installati",
+    "uninstalledHint": "Le loro impostazioni e i loro dati vengono conservati finché non li rimuovi.",
+    "removeSettings": "Rimuovi impostazioni",
+    "removeSettingsConfirm": "Rimuovere le impostazioni di {id}, quelle di tutti gli utenti, e i suoi dati?",
+    "removed": "Impostazioni rimosse."
   }
 }

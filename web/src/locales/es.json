@@ -114,6 +114,7 @@
       "body_too_large": "Es demasiado grande para enviarlo.",
       "category_into_itself": "Una categoría no se puede mover dentro de sí misma.",
       "category_name_taken": "Ya existe ahí una categoría llamada \"{name}\".",
+      "digest_test_empty": "No llegó ningún artículo sin leer en el último día para un resumen de prueba.",
       "email_link_invalid": "Este enlace caducó o se sustituyó por uno más reciente. Pide uno nuevo en Ajustes, en Cuenta.",
       "email_unconfirmed": "Primero añade y confirma tu dirección de correo en Ajustes, en Cuenta.",
       "feed_host_paused": "El sitio de la fuente pidió que no se vuelva a descargar todavía.",
@@ -141,6 +142,13 @@
       "opml_invalid": "Ese no es un archivo OPML válido.",
       "opml_too_deep": "Las carpetas tienen más de {max} niveles de anidamiento.",
       "opml_too_many": "Se puede importar un máximo de {max} fuentes y carpetas a la vez.",
+      "plugin_host_not_approved": "{host} no está aprobado para este complemento. Pide a un administrador que lo apruebe.",
+      "plugin_hosts_limit": "Se pueden aprobar como máximo {max} hosts para un complemento.",
+      "plugin_no_user_settings": "Este complemento no tiene ajustes propios para ti.",
+      "plugin_off": "Activa el complemento y guarda unos ajustes que acepte antes de probarlo.",
+      "plugin_setting_unknown": "El complemento no tiene el ajuste “{name}”.",
+      "plugin_settings_invalid": "El complemento no puede usar estos ajustes: {detail}",
+      "plugin_settings_too_large": "Estos ajustes son demasiado grandes.",
       "tag_empty": "El marbete está vacío.",
       "theme_limit": "Puedes tener un máximo de {max} temas.",
       "theme_name_taken": "Ya existe un tema llamado \"{name}\".",
@@ -160,6 +168,7 @@
     "title": "Conectar con un servidor",
     "prompt": "Escribe la dirección de tu servidor Newses.",
     "address": "Dirección del servidor",
+    "addressPlaceholder": "Nombre de dominio o dirección https://",
     "submit": "Conectar",
     "changeHint": "Tu sesión sigue abierta aquí y volverás a ella al conectarte de nuevo a este servidor.",
     "invalid": "Escribe una dirección https://.",
@@ -249,6 +258,7 @@
     "fresh": "Recientes",
     "starred": "Destacados",
     "published": "Publicados",
+    "kept": "Conservados",
     "read": "Leídos recientemente"
   },
   "tree": {
@@ -501,7 +511,8 @@
     "label": "Ordenar",
     "newest": "Más recientes primero",
     "oldest": "Más antiguos primero",
-    "title": "Por título"
+    "title": "Por título",
+    "score": "Por puntuación"
   },
   "layout": {
     "label": "Diseño",
@@ -734,6 +745,7 @@
       "account": "Cuenta",
       "users": "Usuarios",
       "operations": "Operaciones",
+      "plugins": "Complementos",
       "about": "Acerca de"
     },
     "reading": "Lectura",
@@ -933,7 +945,10 @@
       "day": "Día",
       "time": "Hora",
       "timeZone": "Zona horaria",
-      "markRead": "Marcar como leídos los artículos de un resumen"
+      "markRead": "Marcar como leídos los artículos de un resumen",
+      "sendTest": "Enviar un resumen de prueba",
+      "testHint": "Te envía ahora por correo los artículos sin leer del último día, con lo que añadan tus complementos. Tu programación no cambia y no se marca nada como leído.",
+      "testQueued": "Un resumen de prueba va de camino a tu dirección de correo."
     }
   },
   "users": {
@@ -1060,6 +1075,7 @@
     "hostsHint": "Solicitudes a cada sitio, de más a menos. Más de {budget} solicitudes a un sitio en una hora generan una alerta.",
     "hostTrend": "Solicitudes por hora (arriba) y solicitudes fallidas o limitadas (abajo).",
     "host": "Sitio",
+    "hostPlaceholder": "Nombre de host, opcionalmente con :puerto",
     "requests": "Solicitudes",
     "peakHour": "Hora de más actividad",
     "notModified": "Sin cambios",
@@ -1102,5 +1118,60 @@
     "by": "Por",
     "address": "Dirección",
     "more": "Cargar más"
+  },
+  "plugins": {
+    "experimental": "Los complementos se ejecutan dentro del servidor con todos sus permisos, y la forma de escribirlos aún puede cambiar. Instala solo complementos de confianza.",
+    "noneInstalled": "No hay complementos instalados. Quien opera el servidor los añade al desplegarlo.",
+    "noneOn": "No hay complementos activados en este servidor.",
+    "version": "Versión {version}",
+    "serverSettings": "Para este servidor",
+    "serverSettingsOf": "Ajustes del servidor de {name}",
+    "onForServer": "Activado para este servidor",
+    "approvedHosts": "Hosts aprobados",
+    "approvedHostsHint": "Los hosts a los que este complemento puede enviar datos.",
+    "approvedHostsAsked": "Los hosts a los que este complemento puede enviar datos. Solicita {hosts}.",
+    "mySettings": "Para mí",
+    "mySettingsOf": "Mis ajustes de {name}",
+    "onForMe": "Activado para mí",
+    "urlHint": "En {hosts}",
+    "urlNoHosts": "Un administrador debe aprobar primero el host de esta dirección.",
+    "secretSet": "Guardado. Escribe un valor nuevo para reemplazarlo.",
+    "secretCleared": "Se borra al guardar.",
+    "clearSecret": "Borrar {name}",
+    "unsupported": "{name} no se puede cambiar aquí y conserva su valor guardado.",
+    "addItem": "Añadir",
+    "removeItem": "Quitar el elemento {number}",
+    "noFeeds": "Ninguna fuente elegida",
+    "feedGone": "Una fuente cuya suscripción cancelaste (#{id})",
+    "save": "Guardar",
+    "saved": "Ajustes guardados.",
+    "turnedOff": "Se desactivó tras {count} ejecuciones fallidas seguidas, la última {failure}. Actívalo de nuevo cuando se corrija la causa.",
+    "turnedOffMine": "Se desactivó para ti tras {count} ejecuciones fallidas seguidas, la última {failure}. Revisa tus ajustes y vuelve a activarlo.",
+    "turnedOffSaying": "Se desactivó tras {count} ejecuciones fallidas seguidas, la última con el mensaje: {detail}. Actívalo de nuevo cuando se corrija la causa.",
+    "turnedOffMineSaying": "Se desactivó para ti tras {count} ejecuciones fallidas seguidas, la última con el mensaje: {detail}. Revisa tus ajustes y vuelve a activarlo.",
+    "failure": {
+      "error": "con un error",
+      "timeout": "por falta de tiempo",
+      "invalid": "con un resultado inutilizable"
+    },
+    "sendTest": "Enviar prueba",
+    "testHint": "Usa los ajustes guardados.",
+    "testDigestHint": "Usa los ajustes guardados y te envía por correo un resumen de prueba de tus artículos sin leer del último día, con lo que añadan tus complementos.",
+    "testPassed": "Prueba superada: {message}",
+    "testPassedQuietly": "Prueba superada.",
+    "testFailed": "La prueba falló: {message}",
+    "testFailure": {
+      "error": "La prueba falló con un error.",
+      "timeout": "La prueba se quedó sin tiempo.",
+      "invalid": "La prueba falló: el complemento dio un resultado inutilizable."
+    },
+    "removeMine": "Quitar mis ajustes",
+    "removeMineConfirm": "¿Quitar tus ajustes de {name} y lo que guarda para ti?",
+    "removedMine": "Se quitaron tus ajustes.",
+    "uninstalled": "Ya no instalados",
+    "uninstalledHint": "Sus ajustes y datos se conservan hasta que los quites.",
+    "removeSettings": "Quitar ajustes",
+    "removeSettingsConfirm": "¿Quitar los ajustes de {id}, los de todos los usuarios, y sus datos?",
+    "removed": "Ajustes quitados."
   }
 }

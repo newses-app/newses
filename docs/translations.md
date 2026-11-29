@@ -90,3 +90,6 @@ Development builds offer two generated languages in Settings. Neither is in prod
 | shortcut | A keyboard binding | atajo | scorciatoia | Tastenkürzel |
 | sync | Exchanging changes with the server | sincronizar | sincronizzare | synchronisieren |
 | email address | Where a user's mail goes | dirección de correo | indirizzo email | E-Mail-Adresse |
+| kept | An article readable under Kept, from a feed the reader left | conservado | conservato | aufbewahrt |
+| plugin | Code the operator installs into the server | complemento | plugin | Plugin |
+| approved host | A host an admin lets a plugin send data to | host aprobado | host approvato | freigegebener Host |
