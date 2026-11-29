@@ -6,6 +6,8 @@ import {
   isApiRange,
   PLUGIN_API_VERSION,
   type PluginDefinition,
+  pluginMessage,
+  type PluginMessages,
   type SettingsSchema,
 } from '@newses/plugin-api';
 import { z } from 'zod';
@@ -179,8 +181,8 @@ export class PluginRegistry implements PluginCatalog {
       let settings: LoadedPlugin['settings'];
       try {
         settings = {
-          instance: settingsSpec(parsed.data.settings?.instance, 'instance'),
-          user: settingsSpec(parsed.data.settings?.user, 'user'),
+          instance: settingsSpec(parsed.data.settings?.instance, 'instance', parsed.data.messages),
+          user: settingsSpec(parsed.data.settings?.user, 'user', parsed.data.messages),
         };
       } catch (err) {
         refuse({ source, id, reason: 'invalid', detail: (err as Error).message });
@@ -289,11 +291,13 @@ function marked(schema: unknown, seen = new Set<unknown>()): boolean {
  * A scope's settings as the core needs them. Marks may sit on a top-level field or the wrappers
  * around it: `secret()` and `url()` only on string fields, where anywhere else they would leave a
  * secret unsealed, and `feeds()` only on arrays of user settings. A plugin marking anything else
- * is refused.
+ * is refused. An issue whose message is a key of the plugin's `messages` reads in the language
+ * asked for, with the issue's `params`.
  */
 function settingsSpec(
   schema: SettingsSchema | undefined,
   scope: 'instance' | 'user',
+  messages: PluginMessages | undefined,
 ): SettingsSpec | null {
   if (!schema) return null;
   const fields = new Map<string, SettingsField>();
@@ -332,17 +336,31 @@ function settingsSpec(
   return {
     fields,
     jsonSchema: formSchema(schema, fields),
-    parse(values) {
+    parse(values, language = 'en') {
       const parsed = schema.safeParse(values);
       if (parsed.success) return { ok: true, value: parsed.data };
       return {
         ok: false,
         issues: parsed.error.issues
-          .map((issue) => `${issue.path.map(String).join('.') || '(settings)'}: ${issue.message}`)
+          .map((issue) => {
+            const params = issue.code === 'custom' ? issueParams(issue.params) : {};
+            const text = pluginMessage(messages, language, issue.message, params) ?? issue.message;
+            return `${issue.path.map(String).join('.') || '(settings)'}: ${text}`;
+          })
           .join('; '),
       };
     },
   };
+}
+
+/** A custom issue's `params` that can fill a message's placeholders: its strings and numbers. */
+function issueParams(params: Record<string, unknown> | undefined): Record<string, string | number> {
+  return Object.fromEntries(
+    Object.entries(params ?? {}).filter(
+      (entry): entry is [string, string | number] =>
+        typeof entry[1] === 'string' || typeof entry[1] === 'number',
+    ),
+  );
 }
 
 /**

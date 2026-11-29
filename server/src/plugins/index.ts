@@ -4,6 +4,7 @@ import {
   DIGEST_LIMITS,
   type DigestSection,
   EVENT_LIMITS,
+  pluginMessage,
   TEST_LIMITS,
   testResultSchema,
 } from '@newses/plugin-api';
@@ -29,7 +30,9 @@ import type {
 import { PluginEventService } from '../core/plugins/events.ts';
 import { createPluginServices, type PluginServices } from '../core/plugins/index.ts';
 import type { Logger } from '../core/ports.ts';
+import { PrefsService } from '../core/prefs.ts';
 import type { Db } from '../db/client.ts';
+import { ownerLocale } from '../i18n.ts';
 import { INSTALLED_PLUGINS } from '#installed-plugins';
 import { PluginNetwork } from './network.ts';
 import { type InstalledPlugin, type LoadedPlugin, PluginRegistry } from './registry.ts';
@@ -132,12 +135,7 @@ function digestSections(
 
 /** The plugin's name in `locale`, else its language, else English, else its id. */
 export function pluginName(plugin: Pick<LoadedPlugin, 'id' | 'messages'>, locale: string): string {
-  const language = locale.split('-')[0] ?? locale;
-  for (const tag of [locale, language, 'en']) {
-    const name = plugin.messages[tag]?.['name'];
-    if (name) return name;
-  }
-  return plugin.id;
+  return pluginMessage(plugin.messages, locale, 'name') || plugin.id;
 }
 
 /**
@@ -194,6 +192,7 @@ export class DigestHookComposer implements DigestComposer {
       plugin,
       hook: 'digest.compose',
       userId: input.userId,
+      language: input.language,
       timeoutMs: this.#timeoutMs,
       output: digestAdditionsSchema,
       counted,
@@ -244,11 +243,17 @@ export class HookTester implements PluginTester {
     this.#actionTimeoutMs = actionTimeoutMs;
   }
 
-  async test(plugin: PluginInfo, userId: number | null): Promise<PluginTestOutcome> {
+  async test(
+    plugin: PluginInfo,
+    userId: number | null,
+    language: string,
+  ): Promise<PluginTestOutcome> {
     const loaded = this.#registry.get(plugin.id);
     const hook = loaded?.definition.hooks.test;
     if (!loaded || !hook) return 'off';
-    return this.#report(loaded, 'test', userId, this.#timeoutMs, (context) => hook.run(context));
+    return this.#report(loaded, 'test', userId, language, this.#timeoutMs, (context) =>
+      hook.run(context),
+    );
   }
 
   async act(
@@ -256,13 +261,19 @@ export class HookTester implements PluginTester {
     name: string,
     userId: number | null,
     digest: DigestComposeInput | null,
+    language: string,
   ): Promise<PluginTestOutcome> {
     const loaded = this.#registry.get(plugin.id);
     const action = loaded?.definition.actions?.[name];
     if (!loaded || !action) return 'off';
     const given = action.digest ? digest : null;
-    return this.#report(loaded, `action.${name}`, userId, this.#actionTimeoutMs, (context) =>
-      action.run(context, structuredClone(given)),
+    return this.#report(
+      loaded,
+      `action.${name}`,
+      userId,
+      language,
+      this.#actionTimeoutMs,
+      (context) => action.run(context, structuredClone(given)),
     );
   }
 
@@ -271,6 +282,7 @@ export class HookTester implements PluginTester {
     plugin: LoadedPlugin,
     hook: string,
     userId: number | null,
+    language: string,
     timeoutMs: number,
     call: HookRun<unknown>['call'],
   ): Promise<PluginTestOutcome> {
@@ -278,6 +290,7 @@ export class HookTester implements PluginTester {
       plugin,
       hook,
       userId,
+      language,
       timeoutMs,
       output: testResultSchema,
       counted: false,
@@ -325,12 +338,14 @@ export function createPluginHost(deps: {
     trustedHosts: deps.trustedHosts ?? [],
     userAgent: deps.userAgent,
   });
+  const prefs = new PrefsService(db);
   const runner = new PluginRunner({
     network,
     logger,
     ops: deps.ops,
     settings: services.settings,
     storage: services.storage,
+    language: async (userId) => ownerLocale((await prefs.get(userId)).language),
   });
   const events = new PluginEventService({
     db,

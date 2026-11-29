@@ -122,7 +122,7 @@ describe('HookTester', () => {
   const outcomeOf = (id: string) => {
     const plugin = plugins.get(id);
     if (!plugin) throw new Error(`no ${id}`);
-    return tester.test(plugin, 3);
+    return tester.test(plugin, 3, 'en');
   };
 
   it("reports the plugin's result, or how its test failed", async () => {
@@ -143,6 +143,45 @@ describe('HookTester', () => {
     expect(await outcomeOf('odd')).toEqual({ ok: false, message: '', failure: 'invalid' });
     expect(await outcomeOf('off')).toBe('off');
     expect(await outcomeOf('plain')).toBe('off');
+  });
+
+  it('runs a test in the language of whoever pressed it', async () => {
+    const speaking = PluginRegistry.load(
+      [
+        {
+          source: 'speaking@1.0.0',
+          plugin: {
+            id: 'speaking',
+            version: '1.0.0',
+            apiVersion: '^0.1.4',
+            scopes: ['instance'],
+            messages: { en: { 'text.ok': 'Works' }, de: { 'text.ok': 'Funktioniert' } },
+            hooks: {
+              test: {
+                run: (context: PluginContext) => ({
+                  ok: true,
+                  message: context.message('text.ok'),
+                }),
+              },
+            },
+          },
+        },
+      ],
+      { logger: silentLogger },
+    );
+    const info = speaking.get('speaking');
+    if (!info) throw new Error('no speaking');
+    const speakingTester = new HookTester(speaking, realRunner(), 30);
+    expect(await speakingTester.test(info, null, 'de')).toEqual({
+      ok: true,
+      message: 'Funktioniert',
+      failure: null,
+    });
+    expect(await speakingTester.test(info, null, 'it')).toEqual({
+      ok: true,
+      message: 'Works',
+      failure: null,
+    });
   });
 
   it('runs an action as a test, uncounted, with the digest only when it takes one', async () => {
@@ -206,23 +245,23 @@ describe('HookTester', () => {
       more: 0,
       unlisted: [],
     };
-    expect(await actor.act(info, 'priced', 3, digest)).toEqual({
+    expect(await actor.act(info, 'priced', 3, digest, 'en')).toEqual({
       ok: true,
       message: 'About $0.95',
       failure: null,
     });
-    expect(await actor.act(info, 'plain', 3, digest)).toEqual({
+    expect(await actor.act(info, 'plain', 3, digest, 'en')).toEqual({
       ok: false,
       message: 'No key',
       failure: null,
     });
     expect(given).toEqual([digest, null]);
-    expect(await actor.act(info, 'throws', 3, null)).toEqual({
+    expect(await actor.act(info, 'throws', 3, null, 'en')).toEqual({
       ok: false,
       message: 'no key',
       failure: 'error',
     });
-    expect(await actor.act(info, 'missing', 3, null)).toBe('off');
+    expect(await actor.act(info, 'missing', 3, null, 'en')).toBe('off');
     expect(counted).toEqual([false, false, false]);
   });
 });
@@ -269,6 +308,13 @@ describe('DigestHookComposer', () => {
     const none = composer([]);
     expect(none.composes).toBe(false);
     expect(await none.compose(input)).toEqual([]);
+  });
+
+  it("runs each plugin in the digest's language", async () => {
+    const [addition] = await composer([
+      composing('speaks', (_given, context) => ({ overview: context.language })),
+    ]).compose(input);
+    expect(addition?.overview).toBe('pt-BR');
   });
 
   it('gives each plugin the digest and keeps its text for listed entries, cleaned', async () => {

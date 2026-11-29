@@ -21,9 +21,13 @@ export interface SettingsSpec {
    * have no default.
    */
   readonly jsonSchema: Readonly<Record<string, unknown>>;
-  /** The settings the plugin's schema makes of `values`, or what is wrong with them. */
+  /**
+   * The settings the plugin's schema makes of `values`, or what is wrong with them, in `language`
+   * where the plugin's messages say it (English by default).
+   */
   parse(
     values: Record<string, unknown>,
+    language?: string,
   ): { ok: true; value: Record<string, unknown> } | { ok: false; issues: string };
 }
 
@@ -158,13 +162,15 @@ export type PluginTestOutcome =
 
 /** Runs a plugin's `test` hook for a user, or the instance; `server/src/plugins` implements it. */
 export interface PluginTester {
-  test(plugin: PluginInfo, userId: number | null): Promise<PluginTestOutcome>;
+  /** `language` is that of whoever pressed it, the hook's `context.language`. */
+  test(plugin: PluginInfo, userId: number | null, language: string): Promise<PluginTestOutcome>;
   /** Runs one of the plugin's actions, as `test` runs its test; `digest` for `digest` actions. */
   act(
     plugin: PluginInfo,
     name: string,
     userId: number | null,
     digest: DigestComposeInput | null,
+    language: string,
   ): Promise<PluginTestOutcome>;
 }
 

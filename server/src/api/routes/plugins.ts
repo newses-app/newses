@@ -8,13 +8,16 @@ import {
   updatePluginRequestSchema,
 } from '@newses/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { DomainError } from '../../core/errors.ts';
 import type { DigestService } from '../../core/mail/digest-service.ts';
 import type { PluginTester } from '../../core/plugins/catalog.ts';
 import type { PluginInfo, PluginServices } from '../../core/plugins/index.ts';
 import type { PluginSettingsView } from '../../core/plugins/settings.ts';
+import type { PrefsService } from '../../core/prefs.ts';
 import type { UserRateLimiter } from '../../core/rate-limit.ts';
+import { userLocale } from '../../i18n.ts';
 import { requireAdmin, requireAuth, requireUser } from '../auth.ts';
 import { logSecurity } from '../security-log.ts';
 
@@ -55,8 +58,17 @@ export const pluginRoutes: FastifyPluginAsyncZod<{
   limits: Pick<UserRateLimiter, 'take'>;
   /** The test digest's input, for actions given a digest. */
   digest: Pick<DigestService, 'testInput'>;
-}> = (app, { plugins, limits, digest: digestOf }) => {
+  /** The reader's language, which plugins write tests' results and settings' issues in. */
+  prefs: Pick<PrefsService, 'get'>;
+}> = (app, { plugins, limits, digest: digestOf, prefs }) => {
   const { catalog, settings, tester } = plugins;
+
+  /** The signed-in reader's language: theirs, else their device's, else the default. */
+  const languageOf = async (request: FastifyRequest) =>
+    userLocale(
+      (await prefs.get(requireAuth(request).user.id)).language,
+      request.headers['accept-language'],
+    );
 
   /** A plugin as `viewer` sees it, with their own settings. */
   async function present(info: PluginInfo, viewer: { id: number; admin: boolean }) {
@@ -136,7 +148,7 @@ export const pluginRoutes: FastifyPluginAsyncZod<{
     async (request) => {
       const { id } = request.params;
       const change = request.body;
-      const view = await settings.updateInstance(id, change);
+      const view = await settings.updateInstance(id, change, await languageOf(request));
       logSecurity(request, 'plugin_updated', {
         pluginId: id,
         enabled: view.enabled,
@@ -178,16 +190,16 @@ export const pluginRoutes: FastifyPluginAsyncZod<{
       // Users see only plugins an admin turned on.
       if (!info || (!viewer.admin && (await settings.instance(id))?.enabled !== true))
         throw new DomainError('not_found', `No plugin ${id} is on`);
-      await settings.updateUser(id, viewer.id, request.body);
+      await settings.updateUser(id, viewer.id, request.body, await languageOf(request));
       return present(info, viewer);
     },
   );
 
   /** Tests the plugin with the saved settings of the user, or (`userId` null) the instance. */
-  async function test(info: PluginInfo, userId: number | null) {
+  async function test(info: PluginInfo, userId: number | null, language: string) {
     if (!tester || !info.testable)
       throw new DomainError('not_found', `The plugin ${info.id} has no test`);
-    const outcome = await tester.test(info, userId);
+    const outcome = await tester.test(info, userId, language);
     if (outcome === 'off')
       throw new DomainError('conflict', `Turn the plugin ${info.id} on before testing it`, {
         reason: 'plugin_off',
@@ -196,7 +208,7 @@ export const pluginRoutes: FastifyPluginAsyncZod<{
   }
 
   /** Runs one of the plugin's actions as `test` runs its test, with the digest it takes. */
-  async function act(info: PluginInfo, name: string, userId: number | null) {
+  async function act(info: PluginInfo, name: string, userId: number | null, language: string) {
     const action = info.actions.find((candidate) => candidate.name === name);
     if (!tester || !action)
       throw new DomainError('not_found', `The plugin ${info.id} has no action ${name}`);
@@ -209,7 +221,7 @@ export const pluginRoutes: FastifyPluginAsyncZod<{
         reason: 'plugin_off',
       });
     const digest = action.digest && userId !== null ? await digestOf.testInput(userId) : null;
-    const outcome = await tester.act(info, name, userId, digest);
+    const outcome = await tester.act(info, name, userId, digest, language);
     if (outcome === 'off')
       throw new DomainError('conflict', `Turn the plugin ${info.id} on first`, {
         reason: 'plugin_off',
@@ -232,7 +244,7 @@ export const pluginRoutes: FastifyPluginAsyncZod<{
       if (!info || info.settings.user)
         throw new DomainError('not_found', `No plugin ${id} without settings of your own`);
       await limits.take(requireAuth(request).user.id, 'pluginAction');
-      return act(info, name, null);
+      return act(info, name, null, await languageOf(request));
     },
   );
 
@@ -253,7 +265,7 @@ export const pluginRoutes: FastifyPluginAsyncZod<{
       )
         throw new DomainError('not_found', `No plugin ${id} with settings of your own is on`);
       await limits.take(viewer.id, 'pluginAction');
-      return act(info, name, viewer.id);
+      return act(info, name, viewer.id, await languageOf(request));
     },
   );
 
@@ -268,7 +280,7 @@ export const pluginRoutes: FastifyPluginAsyncZod<{
       const info = catalog.get(id);
       if (!info) throw new DomainError('not_found', `No plugin ${id} is installed`);
       await limits.take(requireAuth(request).user.id, 'pluginTest');
-      return test(info, null);
+      return test(info, null, await languageOf(request));
     },
   );
 
@@ -288,7 +300,7 @@ export const pluginRoutes: FastifyPluginAsyncZod<{
       )
         throw new DomainError('not_found', `No plugin ${id} with settings of your own is on`);
       await limits.take(viewer.id, 'pluginTest');
-      return test(info, viewer.id);
+      return test(info, viewer.id, await languageOf(request));
     },
   );
 

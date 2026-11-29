@@ -276,6 +276,68 @@ describe('PluginRunner', () => {
     expect(context?.userStorage).toEqual({ name: 'webhook:7' });
     expect(counted()).toEqual([[7, { ok: true }]]);
   });
+
+  it("gives hooks the language they were given, else the user's, else the default", async () => {
+    const speaking = PluginRegistry.load(
+      [
+        {
+          source: 'speaking@1.0.0',
+          plugin: {
+            id: 'speaking',
+            version: '1.0.0',
+            apiVersion: '^0.1.4',
+            scopes: ['instance'],
+            messages: {
+              en: { 'text.hi': 'Hello, {name}' },
+              de: { 'text.hi': 'Hallo, {name}' },
+              es: { 'text.hi': 'Hola, {name}' },
+            },
+            hooks: {},
+          },
+        },
+      ],
+      { logger: logger as Logger },
+    ).get('speaking') as LoadedPlugin;
+    const languages = vi.fn((userId: number) =>
+      userId === 9 ? Promise.reject(new Error('down')) : Promise.resolve('es'),
+    );
+    const speakingRunner = new PluginRunner({
+      network: new PluginNetwork({
+        polite: { request: (_host, send) => send() },
+        ops: null,
+        userAgent: 'Newses/test',
+      }),
+      logger: logger as Logger,
+      ops,
+      settings,
+      storage: { store: (id, userId) => store(`${id}:${String(userId)}`) },
+      language: languages,
+    });
+    const said = async (run: { userId?: number | null; language?: string }) => {
+      let context: PluginContext | undefined;
+      await speakingRunner.run({
+        plugin: speaking,
+        hook: 'h',
+        timeoutMs: 1000,
+        ...run,
+        call: (c) => {
+          context = c;
+        },
+      });
+      return [context?.language, context?.message('text.hi', { name: 'Ana' })];
+    };
+    expect(await said({ userId: 7, language: 'de' })).toEqual(['de', 'Hallo, Ana']);
+    expect(await said({ userId: 7 })).toEqual(['es', 'Hola, Ana']);
+    expect(await said({ userId: null })).toEqual(['en', 'Hello, Ana']);
+    expect(await said({ userId: 9 })).toEqual(['en', 'Hello, Ana']);
+    expect(languages.mock.calls.map(([userId]) => userId)).toEqual([7, 9]);
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ plugin: 'speaking', hook: 'h' }),
+      'User language unreadable',
+    );
+    const unknown = await said({ language: 'it' });
+    expect(unknown).toEqual(['it', 'Hello, Ana']);
+  });
 });
 
 describe('pluginLogger', () => {

@@ -215,6 +215,48 @@ describe('PluginRegistry', () => {
     });
   });
 
+  it("says what is wrong with settings in the reader's language where the plugin's messages say it", () => {
+    const registry = load([
+      {
+        source: 'w@1.0.0',
+        plugin: plugin({
+          settings: {
+            instance: z
+              .object({ region: z.string(), key: z.string().optional() })
+              .superRefine((value, ctx) => {
+                if (value.region === 'mars')
+                  ctx.addIssue({
+                    code: 'custom',
+                    path: ['region'],
+                    message: 'text.region',
+                    params: { region: value.region, ignored: { nested: true } },
+                  });
+                if (!value.key)
+                  ctx.addIssue({ code: 'custom', path: ['key'], message: 'A key is needed' });
+              }),
+          },
+          messages: {
+            en: { 'text.region': 'No service in {region}' },
+            de: { 'text.region': 'Kein Dienst in {region}' },
+          },
+        }),
+      },
+    ]);
+    const spec = registry.get('webhook')?.settings.instance;
+    expect(spec?.parse({ region: 'mars' }, 'de')).toEqual({
+      ok: false,
+      issues: 'region: Kein Dienst in mars; key: A key is needed',
+    });
+    expect(spec?.parse({ region: 'mars' }, 'it')).toEqual({
+      ok: false,
+      issues: 'region: No service in mars; key: A key is needed',
+    });
+    expect(spec?.parse({ region: 'mars' })).toEqual({
+      ok: false,
+      issues: 'region: No service in mars; key: A key is needed',
+    });
+  });
+
   it('describes settings as JSON Schema for forms, marks included and secret defaults left out', () => {
     const registry = load([
       {

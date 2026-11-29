@@ -140,10 +140,14 @@ export class PluginSettingsService {
     return row ? this.#view(row) : null;
   }
 
-  /** Changes an installed plugin's instance settings, and the hosts it may reach. */
+  /**
+   * Changes an installed plugin's instance settings, and the hosts it may reach; what is wrong
+   * with settings it refuses is in `language`, where the plugin's messages say it.
+   */
   async updateInstance(
     pluginId: string,
     change: SettingsChange & { approvedHosts?: string[] | undefined },
+    language = 'en',
   ): Promise<InstancePluginSettingsView> {
     const info = this.#installed(pluginId);
     const approvedHosts = change.approvedHosts && approvedHostsOf(change.approvedHosts);
@@ -159,6 +163,7 @@ export class PluginSettingsService {
         change,
         enabled,
         hosts,
+        language,
       });
       const values = {
         enabled,
@@ -180,11 +185,12 @@ export class PluginSettingsService {
     });
   }
 
-  /** Changes a user's settings of an installed plugin with user scope. */
+  /** Changes a user's settings of an installed plugin with user scope, as `updateInstance` does. */
   async updateUser(
     pluginId: string,
     userId: number,
     change: SettingsChange,
+    language = 'en',
   ): Promise<PluginSettingsView> {
     const info = this.#installed(pluginId);
     if (!info.scopes.includes('user'))
@@ -208,6 +214,7 @@ export class PluginSettingsService {
         change,
         enabled,
         hosts: instance?.approvedHosts ?? [],
+        language,
       });
       const values = {
         enabled,
@@ -429,7 +436,12 @@ export class PluginSettingsService {
     spec: SettingsSpec | null,
     owner: Owner,
     current: SettingsRow | UserSettingsRow | undefined,
-    { change, enabled, hosts }: { change: SettingsChange; enabled: boolean; hosts: string[] },
+    {
+      change,
+      enabled,
+      hosts,
+      language,
+    }: { change: SettingsChange; enabled: boolean; hosts: string[]; language: string },
   ): { settings: Record<string, unknown>; secrets: Record<string, string> } {
     const currentSettings = (current?.settings ?? {}) as Record<string, unknown>;
     const currentSecrets = current?.secrets ?? {};
@@ -467,7 +479,7 @@ export class PluginSettingsService {
           params: { name: field },
         });
 
-    const parsed = spec.parse(merged);
+    const parsed = spec.parse(merged, language);
     if (!parsed.ok)
       throw new DomainError('invalid_input', `Settings of ${info.id}: ${parsed.issues}`, {
         reason: 'plugin_settings_invalid',

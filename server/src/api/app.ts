@@ -250,6 +250,7 @@ export function buildApp(deps: AppDeps) {
           plugins: services.plugins,
           limits: services.feeds.rateLimits,
           digest: services.mail.digest,
+          prefs: services.prefs,
         });
         await api.register(feedRoutes, services.feeds);
         await api.register(entryRoutes, {

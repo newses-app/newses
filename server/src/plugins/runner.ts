@@ -1,4 +1,10 @@
-import { FAILURE_DETAIL_LENGTH, type PluginContext, type PluginLogger } from '@newses/plugin-api';
+import {
+  FAILURE_DETAIL_LENGTH,
+  type PluginContext,
+  type PluginLogger,
+  pluginMessage,
+} from '@newses/plugin-api';
+import { DEFAULT_LOCALE } from '@newses/shared/locales';
 import type { z } from 'zod';
 import type { OpsRecorder } from '../core/ops/recorder.ts';
 import type { PluginRuntime, PluginSettingsService } from '../core/plugins/settings.ts';
@@ -25,6 +31,11 @@ export interface HookRun<T> {
   hook: string;
   /** The user the hook runs for; without one it runs for the instance. */
   userId?: number | null;
+  /**
+   * The language of the reader the run is for, `context.language`: whoever asked for it, or the
+   * digest's. Without it, the user's, else the default.
+   */
+  language?: string | undefined;
   timeoutMs: number;
   /** What the hook must return; without it the hook's result is ignored. */
   output?: z.ZodType<T>;
@@ -49,6 +60,7 @@ export class PluginRunner {
   readonly #ops: Pick<OpsRecorder, 'recordJob'> | null;
   readonly #settings: Pick<PluginSettingsService, 'runtime' | 'recordRun'>;
   readonly #storage: Pick<PluginStorageService, 'store'>;
+  readonly #language: ((userId: number) => Promise<string>) | null;
 
   constructor(deps: {
     network: PluginNetwork;
@@ -56,12 +68,30 @@ export class PluginRunner {
     ops: Pick<OpsRecorder, 'recordJob'> | null;
     settings: Pick<PluginSettingsService, 'runtime' | 'recordRun'>;
     storage: Pick<PluginStorageService, 'store'>;
+    /** A user's language, for runs not given one; without it, the default. */
+    language?: (userId: number) => Promise<string>;
   }) {
     this.#network = deps.network;
     this.#logger = deps.logger;
     this.#ops = deps.ops;
     this.#settings = deps.settings;
     this.#storage = deps.storage;
+    this.#language = deps.language ?? null;
+  }
+
+  /** The run's language: given, else the user's, else the default. */
+  async #languageOf(
+    run: Pick<HookRun<unknown>, 'plugin' | 'hook' | 'language'>,
+    userId: number | null,
+  ): Promise<string> {
+    if (run.language) return run.language;
+    if (userId === null || !this.#language) return DEFAULT_LOCALE;
+    try {
+      return await this.#language(userId);
+    } catch (err) {
+      this.#logger.warn({ plugin: run.plugin.id, hook: run.hook, err }, 'User language unreadable');
+      return DEFAULT_LOCALE;
+    }
   }
 
   async run<T>(run: HookRun<T>): Promise<HookOutcome<T>> {
@@ -87,6 +117,8 @@ export class PluginRunner {
       return { ok: false, failure: 'disabled' };
     }
     const { approvedHosts, settings, userSettings } = runtime;
+    const language = await this.#languageOf(run, userId);
+    const { messages } = run.plugin;
     return withSpan(
       `plugin ${pluginId} ${run.hook}`,
       { attributes: { 'rss.job': job, 'rss.plugin.id': pluginId, 'rss.plugin.hook': run.hook } },
@@ -101,6 +133,8 @@ export class PluginRunner {
           userSettings,
           storage: this.#storage.store(pluginId, null),
           userStorage: userId === null ? null : this.#storage.store(pluginId, userId),
+          language,
+          message: (key, params) => pluginMessage(messages, language, key, params) ?? key,
         };
         let outcome: HookOutcome<T>;
         try {

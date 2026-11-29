@@ -10,6 +10,7 @@ import {
   isApiRange,
   multiline,
   PLUGIN_API_VERSION,
+  pluginMessage,
   secret,
   shownWhen,
   url,
@@ -45,6 +46,28 @@ describe('acceptsApiVersion', () => {
   it('checks against this contract by default', () => {
     const [major, minor] = PLUGIN_API_VERSION.split('.');
     expect(acceptsApiVersion(`^${major ?? ''}.${minor ?? ''}`)).toBe(true);
+  });
+});
+
+describe('pluginMessage', () => {
+  const messages = {
+    en: { 'text.hello': 'Hello, {name}', 'text.only': 'English only', 'text.template': '{{url}}' },
+    de: { 'text.hello': 'Hallo, {name}' },
+    'pt-BR': { 'text.hello': 'Olá, {name}' },
+  };
+
+  it('finds the language, then the language without its region, then English', () => {
+    expect(pluginMessage(messages, 'pt-BR', 'text.hello', { name: 'Ana' })).toBe('Olá, Ana');
+    expect(pluginMessage(messages, 'de-AT', 'text.hello', { name: 'Ana' })).toBe('Hallo, Ana');
+    expect(pluginMessage(messages, 'de', 'text.only')).toBe('English only');
+    expect(pluginMessage(messages, 'it', 'text.hello', { name: 3 })).toBe('Hello, 3');
+  });
+
+  it('leaves placeholders it has no value for, and finds nothing without the key', () => {
+    expect(pluginMessage(messages, 'en', 'text.hello')).toBe('Hello, {name}');
+    expect(pluginMessage(messages, 'en', 'text.template')).toBe('{{url}}');
+    expect(pluginMessage(messages, 'en', 'text.missing')).toBeUndefined();
+    expect(pluginMessage(undefined, 'en', 'text.hello')).toBeUndefined();
   });
 });
 

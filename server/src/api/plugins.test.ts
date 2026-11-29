@@ -20,9 +20,12 @@ let admin: Auth;
 /** What the next test of a plugin gives, and the tests run. */
 let testOutcome: PluginTestOutcome = { ok: true, message: 'HTTP 204 No Content', failure: null };
 const tests: [string, number | null][] = [];
+/** The language each test ran in. */
+const testLanguages: string[] = [];
 const tester: PluginTester = {
-  test: (plugin, userId) => {
+  test: (plugin, userId, language) => {
     tests.push([plugin.id, userId]);
+    testLanguages.push(language);
     return Promise.resolve(testOutcome);
   },
   act: () => Promise.reject(new Error('no actions here')),
@@ -241,6 +244,29 @@ describe('plugins API', () => {
     expect((await call('POST', '/admin/plugins/summary/test', admin)).statusCode).toBe(404);
     expect((await call('POST', '/admin/plugins/webhook/test', pat)).statusCode).toBe(403);
     testOutcome = { ok: true, message: 'HTTP 204 No Content', failure: null };
+  });
+
+  it("tests a plugin in the reader's language: theirs, else their device's", async () => {
+    testLanguages.length = 0;
+    const [patId = 0] = (await services.users.list())
+      .filter((u) => u.login === 'pat')
+      .map((u) => u.id);
+    await call('PATCH', '/admin/plugins/webhook', admin, { enabled: true });
+    const testIn = (acceptLanguage: string) =>
+      app.inject({
+        method: 'POST',
+        url: '/api/v1/account/plugins/webhook/test',
+        headers: {
+          cookie: pat.cookie,
+          'x-csrf-token': pat.csrf,
+          'accept-language': acceptLanguage,
+        },
+      });
+    expect((await testIn('it-IT,it;q=0.9')).statusCode).toBe(200);
+    await services.prefs.update(patId, { language: 'de' });
+    expect((await testIn('it-IT,it;q=0.9')).statusCode).toBe(200);
+    await services.prefs.update(patId, { language: null });
+    expect(testLanguages).toEqual(['it', 'de']);
   });
 
   it('lets admins remove the settings of plugins no longer installed', async () => {

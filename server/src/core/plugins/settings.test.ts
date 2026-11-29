@@ -197,6 +197,35 @@ describe('PluginSettingsService instance settings', () => {
     ).toBe('Settings of summary are too large');
   });
 
+  it('says what is wrong with settings in the language of whoever saves them', async () => {
+    const asked: (string | undefined)[] = [];
+    const speaking: SettingsSpec = {
+      fields: new Map([['region', { secret: false, url: false, multiline: false, feeds: false }]]),
+      jsonSchema: {},
+      parse: (_values, language) => {
+        asked.push(language);
+        return { ok: false, issues: `region (${String(language)})` };
+      },
+    };
+    installed = [
+      ...installed,
+      info('speaking', {
+        scopes: ['instance', 'user'],
+        settings: { instance: speaking, user: speaking },
+      }),
+    ];
+    const refused = await failure(
+      service.updateInstance('speaking', { settings: { region: 'mars' } }, 'de'),
+    );
+    expect(refused.detail).toEqual({
+      reason: 'plugin_settings_invalid',
+      params: { detail: 'region (de)' },
+    });
+    await failure(service.updateInstance('speaking', { settings: { region: 'mars' } }));
+    await failure(service.updateUser('speaking', alice, { settings: { region: 'mars' } }, 'it'));
+    expect(asked).toEqual(['de', 'en', 'it']);
+  });
+
   it('lists the settings of plugins no longer installed, until removed', async () => {
     await service.updateInstance('summary', { enabled: true, settings: { apiKey: 'k' } });
     await new PluginStorageService(db).store('summary', null).set('cache', 1);

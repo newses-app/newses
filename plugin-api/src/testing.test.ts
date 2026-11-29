@@ -71,6 +71,22 @@ describe('createTestContext', () => {
     ).rejects.toThrow('no fetch');
     expect(createTestContext({ userStorage: null }).userStorage).toBeNull();
   });
+
+  it("reads the plugin's messages in the reader's language, English by default", () => {
+    const messages = {
+      en: { 'text.sent': 'Sent to {host}' },
+      de: { 'text.sent': 'An {host} gesendet' },
+    };
+    const german = createTestContext({ language: 'de', messages });
+    expect(german.language).toBe('de');
+    expect(german.message('text.sent', { host: 'hooks.example' })).toBe(
+      'An hooks.example gesendet',
+    );
+    expect(german.message('text.unknown')).toBe('text.unknown');
+    const english = createTestContext({ messages });
+    expect(english.language).toBe('en');
+    expect(english.message('text.sent', { host: 'x' })).toBe('Sent to x');
+  });
 });
 
 describe('fixtures', () => {
@@ -236,5 +252,31 @@ describe('runHook', () => {
       hooks: { test: { run: () => ({ ok: true, message: 'x'.repeat(501) }) } },
     });
     await expect(runTest(odd)).rejects.toThrow('what a test does not');
+  });
+
+  it("gives hooks the reader's language and the plugin's messages", async () => {
+    const speaking = definePlugin({
+      id: 'speaking',
+      version: '1.0.0',
+      apiVersion: '^0.1.4',
+      scopes: ['instance'],
+      messages: {
+        en: { 'text.ok': 'Works', 'text.digest': 'Digest in {language}' },
+        it: { 'text.ok': 'Funziona', 'text.digest': 'Riepilogo in {language}' },
+      },
+      hooks: {
+        test: { run: (context) => ({ ok: true, message: context.message('text.ok') }) },
+        'digest.compose': {
+          run: (_input, context) => ({
+            overview: context.message('text.digest', { language: context.language }),
+          }),
+        },
+      },
+    });
+    expect((await runTest(speaking)).value.message).toBe('Works');
+    expect((await runTest(speaking, { language: 'it' })).value.message).toBe('Funziona');
+    const digest = { userId: 1, language: 'it', frequency: 'daily' as const, entries: [], more: 0 };
+    const { value } = await runHook(speaking, 'digest.compose', digest);
+    expect(value?.overview).toBe('Riepilogo in it');
   });
 });

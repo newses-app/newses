@@ -16,6 +16,8 @@ import {
   type PluginContext,
   type PluginDefinition,
   type PluginLogger,
+  pluginMessage,
+  type PluginMessages,
   type PluginStore,
   type PublishedChangedEvent,
   STORAGE_LIMITS,
@@ -144,6 +146,10 @@ export interface TestContextOptions<
   storage?: PluginStore;
   /** The user's store; null for a hook run for the instance. A new store by default. */
   userStorage?: PluginStore | null;
+  /** The reader's language, `context.language`; `en` by default. */
+  language?: string | undefined;
+  /** The plugin's messages, which `context.message` reads; none by default. */
+  messages?: PluginMessages | undefined;
 }
 
 /** A hook's context in a test, with what the plugin logged. */
@@ -177,6 +183,7 @@ export function createTestContext<
   };
   const signal = options.signal ?? new AbortController().signal;
   const hosts = new Set(options.hosts ?? []);
+  const language = options.language ?? 'en';
   const fetch: typeof globalThis.fetch = (input, init) => {
     try {
       const request = new Request(input, init);
@@ -205,6 +212,8 @@ export function createTestContext<
     userSettings: options.userSettings ?? null,
     storage: options.storage ?? new MemoryStore(),
     userStorage: options.userStorage === undefined ? new MemoryStore() : options.userStorage,
+    language,
+    message: (key, params) => pluginMessage(options.messages, language, key, params) ?? key,
     logs,
   };
 }
@@ -252,10 +261,13 @@ export function fixtureDigestEntry(overrides: Partial<DigestEntry> = {}): Digest
   };
 }
 
-/** Options of `runHook`: the context's, with settings as an admin or user saves them. */
+/**
+ * Options of `runHook`: the context's, with settings as an admin or user saves them; its
+ * messages are the plugin's. `language` defaults to a digest's own, else `en`.
+ */
 export interface RunHookOptions extends Omit<
   TestContextOptions,
-  'settings' | 'userSettings' | 'pluginId' | 'signal'
+  'settings' | 'userSettings' | 'pluginId' | 'signal' | 'messages'
 > {
   /** The instance settings, given to the plugin's schema as the server does. */
   settings?: Record<string, unknown>;
@@ -330,6 +342,10 @@ export async function runHook<H extends keyof HookInput>(
     settings,
     userSettings,
     signal,
+    messages: plugin.messages,
+    language:
+      options.language ??
+      (hook === 'digest.compose' ? (input as HookInput['digest.compose']).language : undefined),
   });
   const hookToRun: { run(...args: unknown[]): unknown } = declared;
   const given: unknown =
@@ -396,6 +412,7 @@ export async function runAction(
     settings,
     userSettings,
     signal,
+    messages: plugin.messages,
   });
   const digest = action.digest && options.digest ? { unlisted: [], ...options.digest } : null;
   const value = await new Promise<unknown>((resolve, reject) => {

@@ -4,7 +4,7 @@ import { z } from 'zod';
  * The version of this contract. A plugin's `apiVersion` must accept it: while the major is 0,
  * additions raise the patch and breaking changes the minor.
  */
-export const PLUGIN_API_VERSION = '0.1.3';
+export const PLUGIN_API_VERSION = '0.1.4';
 
 /**
  * Where a plugin is turned on. Admins enable every plugin for the instance; with `user`, each
@@ -160,6 +160,43 @@ export interface PluginContext<
   readonly storage: PluginStore;
   /** The plugin's storage for the user the hook runs for, if it runs for one. */
   readonly userStorage: PluginStore | null;
+  /**
+   * The language of the reader the run is for (`en`, `pt-BR`): whoever pressed a test or action,
+   * the digest's for `digest.compose`, the user's for an event. Write what people read in it.
+   * From plugin API 0.1.4.
+   */
+  readonly language: string;
+  /**
+   * The plugin's message `key` in `language`, as `pluginMessage` finds it, with `params` filled
+   * in; the key itself when no language has it. A function of its own, so it may be passed on.
+   * From plugin API 0.1.4.
+   */
+  readonly message: (key: string, params?: MessageParams) => string;
+}
+
+/** Values for a message's `{name}` placeholders. */
+export type MessageParams = Readonly<Record<string, string | number>>;
+
+/**
+ * A plugin's message `key` in `language`: else in the language without its region, else in
+ * English; undefined when none has it. Each `{name}` that `params` has is replaced by its value;
+ * other braces stay as written.
+ */
+export function pluginMessage(
+  messages: PluginMessages | undefined,
+  language: string,
+  key: string,
+  params: MessageParams = {},
+): string | undefined {
+  const base = language.split('-')[0] ?? language;
+  for (const tag of [language, base, 'en']) {
+    const text = messages?.[tag]?.[key];
+    if (text !== undefined)
+      return text.replace(/\{([A-Za-z0-9_]+)\}/g, (placeholder, name: string) =>
+        Object.hasOwn(params, name) ? String(params[name]) : placeholder,
+      );
+  }
+  return undefined;
 }
 
 /** An entry as the user sees it when the event is delivered. */
@@ -437,11 +474,14 @@ export interface PluginDefinition<
    */
   settings?: { instance?: Instance; user?: User };
   /**
-   * The plugin's text in Settings → Plugins, per language (`en`, `de`, `pt-BR`), as plain text;
-   * a message missing in the user's language is shown in English, else as its key. Keys:
-   * `name`, `description` (what the plugin sends, and to whom), `settings.<field>` (a label),
-   * `settings.<field>.hint`, `settings.<field>.option.<value>` (a choice), and
-   * `settings.<field>.item.<property>` (a property of a list's items).
+   * The plugin's text, per language (`en`, `de`, `pt-BR`), as plain text; a message missing in
+   * the reader's language is shown in English, else as its key. Settings → Plugins reads `name`,
+   * `description` (what the plugin sends, and to whom), `settings.<field>` (a label),
+   * `settings.<field>.hint`, `settings.<field>.option.<value>` (a choice),
+   * `settings.<field>.item.<property>` (a property of a list's items), and `action.<name>` and
+   * `action.<name>.hint`. Other keys, by convention `text.<name>`, are the plugin's own: what its
+   * hooks say through `context.message`, and settings issues whose message is such a key, shown
+   * in the reader's language with the issue's `params` (from plugin API 0.1.4).
    */
   messages?: PluginMessages;
   hooks: PluginHooks<ContextOf<Instance, User>>;
