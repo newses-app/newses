@@ -1,7 +1,7 @@
 import { type FilterAction, MAX_SCORE, MAX_TAGS_PER_ENTRY, normaliseTag } from '@newses/shared';
 import { sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.ts';
-import { KEPT_ENTRY } from '../feeds/purge.ts';
+import { KEPT_ENTRY } from '../entries/kept.ts';
 import { type FilterDefinition, type FilterPlan, FilterSet, type FilterSubject } from './engine.ts';
 
 /** A connection or transaction filters read and write through. */

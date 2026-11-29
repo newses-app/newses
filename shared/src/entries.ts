@@ -17,7 +17,15 @@ import {
 import { headlineOrderSchema, viewModeSchema } from './prefs.ts';
 import { isTimeZone } from './time-zone.ts';
 
-export const specialFeedSchema = z.enum(['all', 'fresh', 'starred', 'published', 'recentlyRead']);
+/** `kept` (API 1.19): kept entries outside any subscription, of feeds left and pages. */
+export const specialFeedSchema = z.enum([
+  'all',
+  'fresh',
+  'starred',
+  'published',
+  'recentlyRead',
+  'kept',
+]);
 
 /**
  * One of `subscriptionId`, `categoryId` (0 = uncategorised; includes subcategories), `labelId`,

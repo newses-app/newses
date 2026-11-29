@@ -69,6 +69,7 @@ describe('localPage', () => {
     ['starred shows every score', { special: 'starred' }, [3, 6]],
     ['published', { special: 'published' }, [4]],
     ['recently read: within 7 days', { special: 'recentlyRead' }, [3]],
+    ['kept: kept entries outside any subscription', { special: 'kept' }, [6]],
     ['a subscription', { subscriptionId: 1 }, [1, 30]],
     ['a category and its subcategories', { categoryId: 10 }, [1, 2, 30]],
     ['a subcategory alone', { categoryId: 12 }, [2]],
@@ -77,6 +78,23 @@ describe('localPage', () => {
     ['a tag', { tag: 'cats' }, [2]],
   ])('%s', (_, stream, expected) => {
     expect(ids(stream)).toEqual(expected);
+  });
+
+  it('keeps in Kept, as the server does, entries outside any subscription while kept', () => {
+    const outside = [
+      entry(1, { subscriptionId: null, note: 'n' }),
+      entry(2, { subscriptionId: null, shareId: '00000000-0000-4000-8000-000000000000' }),
+      entry(3, { subscriptionId: null, labels: [7], score: -1000 }),
+      entry(4, { subscriptionId: null, published: true }),
+      entry(5, { subscriptionId: null }),
+      entry(6, { starred: true }),
+    ];
+    const kept = localPage(
+      outside,
+      { stream: { special: 'kept' }, view: 'all', order: 'newest', limit: 50 },
+      context,
+    );
+    expect(kept.entries.map((e) => e.id)).toEqual([1, 2, 3, 4]);
   });
 
   it('leaves subscriptions hidden from All out of All and Fresh only', () => {

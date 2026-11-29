@@ -12,6 +12,7 @@ const SPECIAL_KEYS: Record<string, SpecialFeed> = {
   fresh: 'fresh',
   starred: 'starred',
   published: 'published',
+  kept: 'kept',
   read: 'recentlyRead',
 };
 

@@ -17,7 +17,7 @@ import { FakeFetcher, rss } from '../../test/fake-fetcher.ts';
 import { MemoryBlobStore } from '../../test/fakes.ts';
 import { createTestServices } from '../../test/services.ts';
 import { imageKey } from './images.ts';
-import { KEPT_ENTRY, KEPT_ENTRY_IDS } from './purge.ts';
+import { KEPT_ENTRY, KEPT_ENTRY_IDS } from '../entries/kept.ts';
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 const CAT = 'https://img.example/cat.png';

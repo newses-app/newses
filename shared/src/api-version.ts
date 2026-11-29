@@ -5,7 +5,10 @@ export const PRODUCT_NAME = 'newses';
 export const LEGACY_PRODUCT_NAMES: readonly string[] = ['rss-reader'];
 
 /** Revision of `/api/v1`: a new major breaks existing apps; a new minor adds what apps may require. */
-export const API_VERSION = { major: 1, minor: 18 } as const;
+export const API_VERSION = { major: 1, minor: 19 } as const;
 
 /** API minor whose headline lists and `sortOrder` take `score`. */
 export const SCORE_ORDER_API_MINOR = 18;
+
+/** API minor with the Kept special feed (`special: 'kept'`). */
+export const KEPT_API_MINOR = 19;

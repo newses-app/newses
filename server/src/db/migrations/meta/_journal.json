@@ -372,6 +372,13 @@
       "when": 1795576243386,
       "tag": "0052_drop_digest_tests",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1795962848120,
+      "tag": "0053_kept_stream_index",
+      "breakpoints": true
     }
   ]
 }

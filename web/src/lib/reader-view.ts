@@ -11,12 +11,13 @@ import type {
 import { type StreamKey, subscriptionKey } from './streams.ts';
 import type { ShortcutAction } from './shortcuts.ts';
 
-/** A stream's unread count; the recently read feed has none. */
+/** A stream's unread count; Recently read and Kept have none. */
 export function streamUnread(counters: Counters | undefined, stream: Stream): number {
   const { special, subscriptionId, categoryId, labelId } = stream;
   if (!counters) return 0;
   if (labelId !== undefined) return counters.labels.find((l) => l.id === labelId)?.unread ?? 0;
-  if (special && special !== 'recentlyRead') return counters.special[special];
+  if (special === 'recentlyRead' || special === 'kept') return 0;
+  if (special) return counters.special[special];
   if (subscriptionId !== undefined)
     return counters.subscriptions.find((s) => s.id === subscriptionId)?.unread ?? 0;
   if (categoryId !== undefined)

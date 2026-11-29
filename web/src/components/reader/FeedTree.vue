@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  mdiBookmarkMultipleOutline,
   mdiCog,
   mdiFolderOutline,
   mdiHistory,
@@ -13,6 +14,7 @@ import {
   mdiUnfoldMoreHorizontal,
   mdiWhiteBalanceSunny,
 } from '@mdi/js';
+import type { SpecialFeed } from '@newses/shared';
 import { computed, provide, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -21,6 +23,7 @@ import { useCategories, useSubscriptions } from '../../composables/useFeeds.ts';
 import { useLabels } from '../../composables/useLabels.ts';
 import { usePrefs } from '../../composables/usePrefs.ts';
 import { useSession } from '../../composables/useSession.ts';
+import { useSpecialFeeds } from '../../composables/useSpecialFeeds.ts';
 import { type Dragged, useTreeEditing } from '../../composables/useTreeEditing.ts';
 import { labelKey, parseStream } from '../../lib/streams.ts';
 import { buildTree } from '../../lib/tree.ts';
@@ -51,15 +54,23 @@ const tree = computed(() =>
   }),
 );
 
+const SPECIAL_ICONS: Record<SpecialFeed, string> = {
+  all: mdiNewspaperVariantMultipleOutline,
+  fresh: mdiWhiteBalanceSunny,
+  starred: mdiStarOutline,
+  published: mdiShareVariantOutline,
+  kept: mdiBookmarkMultipleOutline,
+  recentlyRead: mdiHistory,
+};
+const specialFeeds = useSpecialFeeds();
+/** Kept and Recently read have no unread count. */
 const special = computed(() => {
   const counts = counters.data.value?.special;
-  return [
-    { key: 'all', icon: mdiNewspaperVariantMultipleOutline, unread: counts?.all ?? 0 },
-    { key: 'fresh', icon: mdiWhiteBalanceSunny, unread: counts?.fresh ?? 0 },
-    { key: 'starred', icon: mdiStarOutline, unread: counts?.starred ?? 0 },
-    { key: 'published', icon: mdiShareVariantOutline, unread: counts?.published ?? 0 },
-    { key: 'read', icon: mdiHistory, unread: 0 },
-  ];
+  return specialFeeds.value.map(({ key, special: feed }) => ({
+    key,
+    icon: SPECIAL_ICONS[feed],
+    unread: feed === 'kept' || feed === 'recentlyRead' ? 0 : (counts?.[feed] ?? 0),
+  }));
 });
 
 const anyExpanded = computed(() => categories.data.value?.some((c) => !c.collapsed) ?? false);

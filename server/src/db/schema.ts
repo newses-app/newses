@@ -486,6 +486,10 @@ export const userEntries = pgTable(
     index('user_entries_published_sort_idx')
       .on(t.userId, t.sortAt.desc(), t.id.desc())
       .where(sql`${t.published}`),
+    // The few entries outside any subscription, for Kept.
+    index('user_entries_unsubscribed_sort_idx')
+      .on(t.userId, t.sortAt.desc(), t.id.desc())
+      .where(sql`${t.subscriptionId} IS NULL`),
     index('user_entries_read_at_idx')
       .on(t.userId, t.readAt.desc())
       .where(sql`${t.readAt} IS NOT NULL`),

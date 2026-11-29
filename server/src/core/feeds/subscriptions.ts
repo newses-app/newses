@@ -21,7 +21,7 @@ import { describeFetchFailure } from './fetch-failure.ts';
 import { type Fetcher, FetchError, type FetchResult } from './http.ts';
 import type { Ingester } from './ingest.ts';
 import { FeedParseError, type ParsedFeed, parseFeed } from './parse.ts';
-import { KEPT_ENTRY } from './purge.ts';
+import { KEPT_ENTRY } from '../entries/kept.ts';
 import type { FeedUpdater } from './updater.ts';
 import { normalizeFeedUrl } from './url.ts';
 

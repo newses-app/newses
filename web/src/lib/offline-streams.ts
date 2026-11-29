@@ -89,6 +89,11 @@ export function streamFilter(stream: Stream, context: StreamContext): (entry: En
       return (e) => e.starred;
     case 'published':
       return (e) => e.published;
+    // Kept as the server keeps it (`KEPT_ENTRY`), outside any subscription.
+    case 'kept':
+      return (e) =>
+        e.subscriptionId === null &&
+        (e.starred || e.published || e.note !== null || e.shareId !== null || e.labels.length > 0);
     case 'recentlyRead': {
       const since = new Date(context.now - RECENTLY_READ_DAYS * 24 * HOUR_MS).toISOString();
       return (e) => e.readAt !== null && e.readAt > since;

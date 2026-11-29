@@ -534,9 +534,11 @@ describe('TTRSS subscriptions', () => {
     expect(own.source.authLogin).toBe('me');
   });
 
-  it('unsubscribes and requests updates', async () => {
+  it('unsubscribes and requests updates, keeping labelled entries in Archived articles', async () => {
     expect(await call('updateFeed', { feed_id: subs.two })).toEqual({ status: 'OK' });
     expect(await call('unsubscribeFeed', { feed_id: subs.two })).toEqual({ status: 'OK' });
+    const archived = await call<{ title: string }[]>('getHeadlines', { feed_id: 0 });
+    expect(titles(archived)).toEqual(['cherry']);
     const again = await ttrss(app, { op: 'unsubscribeFeed', sid, feed_id: subs.two });
     expect(again).toMatchObject({ status: 1, content: { error: 'FEED_NOT_FOUND' } });
     const others = await ttrss(app, { op: 'unsubscribeFeed', sid, feed_id: subs.bob });

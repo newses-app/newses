@@ -93,7 +93,7 @@ Rules:
 | `platform` | Platform bridge and the apps' server and token |
 | `stores` | Pinia store for UI state only (drawer, dialogs, notices) |
 
-- Routes: `/connect` (apps only), `/login`, `/settings/:tab`, `/:stream/:entry?`, `/:stream/archive/:key?` (`all` or a subscription), and `/publish?url=&title=&text=`, `/subscribe?url=`, and `/share?title=&text=&url=`, which fill in the Publish or Subscribe dialog, or offer the shared page to subscribe to or publish (its address is the first one in `text` or `url`), then show All articles; they never act on their own. The Settings → Sharing bookmarklets open the first two for the current page (its title and up to 2,000 characters of selected text) in a small window from the server's origin, which closes once the page is published. Streams are `all`, `fresh`, `starred`, `published`, `read`, `f<subscription>`, `c<category>` (`c0` uncategorised), `l<label>`, `t<tag>` (URL-encoded); search is `?q=`.
+- Routes: `/connect` (apps only), `/login`, `/settings/:tab`, `/:stream/:entry?`, `/:stream/archive/:key?` (`all` or a subscription), and `/publish?url=&title=&text=`, `/subscribe?url=`, and `/share?title=&text=&url=`, which fill in the Publish or Subscribe dialog, or offer the shared page to subscribe to or publish (its address is the first one in `text` or `url`), then show All articles; they never act on their own. The Settings → Sharing bookmarklets open the first two for the current page (its title and up to 2,000 characters of selected text) in a small window from the server's origin, which closes once the page is published. Streams are `all`, `fresh`, `starred`, `published`, `kept`, `read`, `f<subscription>`, `c<category>` (`c0` uncategorised), `l<label>`, `t<tag>` (URL-encoded); search is `?q=`.
 - The archive view lists past articles read-only. Star, Publish, Labels, and Add note restore the article (the last two read, then open their dialog on it) and open it in its feed. It is reached from a subscription's or All articles' toolbar, and from a search, which it repeats over the archive.
 - Server data lives in the TanStack Query cache. Article changes (flags, score, catch-up, note, labels, tags) patch every cached copy, then save; a refusal restores the previous values. Without offline reading, a failure to reach the server does too. Headline lists are not refetched when entries change state, so read entries stay in place until the list is reloaded.
 - With offline reading on, headline lists, entries, and the snapshot queries fall back to the store when the server cannot be reached, and without a network do not ask it. Stored lists follow the server's stream rules (subcategories, Fresh window, low scores hidden where the server hides them, feeds hidden from All) and page by offset. Without the server, search covers the store: titles, authors, and feed names of stored entries and their stored text (HTML stripped), as words folded to lower case without accents, CJK as character pairs, in multi-entry `words` indexes on `entries` and `contents`; every group of alternatives (`OR`) must match, a term when all its words do, the last one typed also as a prefix, and a negated term when they do not. A word also matches stored words with the same stem (`@orama/stemmers`, loaded per language) in the languages of the stored entries and the device; operators filter the stored entries as the server does, with dates in the device's time zone; newest first. Content is indexed as it downloads, older content in batches after a sync; the index counts toward the storage limit, and settings show its size. A stored entry whose content is its latest version opens without a request.
@@ -143,6 +143,7 @@ Native build (`build:native`, `web/dist-native`), bundled by the desktop and mob
 - Feed icons load from `iconUrl` on the server. A server before API 1.3 gives an `iconUrl` that needs the session, which an `<img>` cannot send, so against one they load from the user's `iconsPath` (login and session responses; the signed `/feed-icons` path).
 - Against a server before API 1.4 the feed dialog leaves out Pause updates, Hide from All articles, and the check interval.
 - Against a server before API 1.18 the Sort menus and preference leave out By score.
+- Against a server before API 1.19 the feed tree leaves out Kept.
 - Server-relative URLs in entry content (proxied images, links) are made absolute against the server; public page links use the server's origin.
 - The counters stream is read with `fetch`, which can send the token; 204 or an error falls back to polling, and an ended stream reconnects after 5 s.
 - OPML export saves through the bridge. Links to other origins open in the system browser and never navigate the app.
@@ -365,8 +366,7 @@ Shared rows are stored once per instance; per-user rows carry `user_id`. Every t
 | `subscriptions` | User | → feed source, category; title override, interval and purge overrides, full-text opt-in, paused, hidden from All. Unique (user, feed source) |
 | `entries` | Shared | → feed source; GUID, link, title, author, content, content hash, extracted full text (with attempt time and error), published/updated times, language, normalised feed categories, `tsvector` (generated, GIN index). Unique (feed source, GUID). A page is one user's own: GUID `page:` + SHA-256 of the user id and normalised URL; its feed title is the link's host |
 | `enclosures` | Shared | → entry; URL, MIME type, length, dimensions |
-| `user_entries` | User | → entry, subscription (nullable when archived) or archived feed; unread, starred, published, score, plain-text note (null when none), read time, share UUID. Unique (user, entry) |
-| `archived_feeds` | User | Title and URL of an unsubscribed feed that still holds kept entries |
+| `user_entries` | User | → entry, subscription (null for pages, and for kept entries of a feed the user left); unread, starred, published, score, plain-text note (null when none), read time, share UUID. Unique (user, entry) |
 | `labels` / `entry_labels` | User | Caption (unique per user, case-insensitive), text and background colours (`#rrggbb`); many-to-many with `user_entries` |
 | `entry_tags` | User | (user entry, tag) pairs; tags are lower-case, single-spaced, without commas, at most 64 characters and 50 per entry |
 | `themes` | User | Name (unique per user, case-insensitive, at most 60 characters), built-in base key, partial tokens (JSON) over the base, shared flag; at most 50 per user. Not synced |
@@ -379,7 +379,7 @@ Shared rows are stored once per instance; per-user rows carry `user_id`. Every t
 | `import_map` | Instance | (TTRSS table, source id) → new id and owning user; on user rows, when that user's last import finished |
 
 Key indexes:
-- `user_entries (user_id, unread)`, partial indexes on `starred` and `published`.
+- `user_entries (user_id, unread)`, partial indexes on `starred`, `published`, and no subscription (Kept).
 - `user_entries (subscription_id, …)` for feed views.
 - `entries (feed_source_id, published_at DESC)`.
 
@@ -476,9 +476,9 @@ Admins:
 - CORS on `/api/v1/*` allows the app origins `app://newses` (Electron) and `https://localhost` (Capacitor Android): requests with `Authorization` and `Content-Type`, `Retry-After` exposed, preflights cached for a day. Credentials are never allowed, so apps use bearer tokens and cookie sessions stay same-origin. Other origins get no CORS headers. CORS is applied before authentication, so apps can read errors too.
 - Errors are `{ error, message }`: a code and English text. Failures the web app shows, whose code does not say enough, add `reason` (`ERROR_REASONS` in `shared`) and its `params`. The web app shows the reason's text, else the code's, else `message`.
 - Entries are identified by `user_entries.id`. A headline list selects one stream: a subscription, a category (with subcategories; `0` is uncategorised), a label, a tag, or a special feed (`all`, `fresh`, `starred`, `published`, `recentlyRead`).
-- Fresh: unread entries with `sort_at` within the user's `freshMaxAgeHours`. Recently read: entries read within the last 7 days, in reading order.
+- Fresh: unread entries with `sort_at` within the user's `freshMaxAgeHours`. Recently read: entries read within the last 7 days, in reading order. Kept (API 1.19): kept entries (starred, published, noted, labelled, or shared) outside any subscription, of feeds unsubscribed from, TTRSS archived feeds, and pages; like Recently read, it has no unread count.
 - All and Fresh, and a search or catch-up without a stream, leave out entries of subscriptions hidden from All (`hideFromAll`), as do their unread counts; the compatibility APIs' All, Fresh, and reading list follow them.
-- Scores are whole numbers within ±1,000,000, set with the entry's flags. Entries scored below the user's `scoreHideBelow` are left out of subscription, category, All, and Fresh lists and unread counts; Starred, Published, label, tag, and Recently read lists show them, and catch-up marks them read.
+- Scores are whole numbers within ±1,000,000, set with the entry's flags. Entries scored below the user's `scoreHideBelow` are left out of subscription, category, All, and Fresh lists and unread counts; Starred, Published, Kept, label, tag, and Recently read lists show them, and catch-up marks them read.
 - `adaptive` view resolves to `unread` when the stream has unread entries, else `all`; the cursor carries the resolved view.
 - State changes and catch-up publish `counters`; rows already in the requested state are not updated.
 - Compare-and-set (API 1.2), for changes sent late: `PATCH /entries` and `PATCH /entries/:id` take `expect`, the values the client saw; a flag changes only where it still has that value, and entries where it has neither that nor the target keep theirs and come back in `conflicts` with their values now. `PATCH /entries/:id/labels` and `/tags` add and remove (unknown labels ignored) and return the result. `PUT /entries/:id/note` with `expected` answers `409 conflict` when the note is neither that nor the new text.
@@ -529,7 +529,7 @@ Push:
   - `-3` fresh
   - `-4` all
   - `-6` recently read
-  - `0` archived (empty)
+  - `0` archived: Kept
 - Category IDs are category IDs; `0` uncategorised, `-1` special feeds, `-2` labels, `-3` all feeds, `-4` all feeds with special feeds and labels. Category streams include subcategories.
 - Labels are feed ID `-1025 - label_id`, in feed lists, counters, `getLabels`, `setArticleLabel`, and each headline's `labels` (`[feed ID, caption, fg, bg]`). A non-numeric `feed_id` names a tag.
 - `getHeadlines` pages by `limit` (at most 200) and `skip`; `view_mode` `unread`, `adaptive`, and `marked` (starred) apply, others list all; `order_by=date_reverse` lists oldest first; `search` uses full-text search, across all feeds with `search_mode=all_feeds`.

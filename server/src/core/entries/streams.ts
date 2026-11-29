@@ -1,6 +1,7 @@
 import { DEFAULT_PREFS, type Stream } from '@newses/shared';
 import { type SQL, sql } from 'drizzle-orm';
 import { userPrefInt } from '../prefs.ts';
+import { KEPT_ENTRY } from './kept.ts';
 
 /** Recently read lists entries read within this many days. */
 export const RECENTLY_READ_DAYS = 7;
@@ -39,6 +40,10 @@ export function streamCondition(userId: number, stream: Stream): SQL {
       return sql`${user} AND ue.published`;
     case 'recentlyRead':
       return sql`${user} AND ue.read_at > now() - make_interval(days => ${RECENTLY_READ_DAYS})`;
+    // Of feeds the user left (unsubscribed, or a TTRSS archived feed) and pages; entries there
+    // stop being kept before purge deletes them.
+    case 'kept':
+      return sql`${user} AND ue.subscription_id IS NULL AND ${KEPT_ENTRY}`;
   }
 }
 
@@ -49,7 +54,7 @@ const notHiddenFromAll = sql`(ue.subscription_id IS NULL OR NOT EXISTS (
 /**
  * `streamCondition` without entries scored below the user's `scoreHideBelow`, for the streams
  * that hide them: subscriptions, categories, All, and Fresh. Starred, Published, labels, tags,
- * and Recently read hold entries the user picked out, so they show every score.
+ * Recently read, and Kept hold entries the user picked out, so they show every score.
  */
 export function shownCondition(userId: number, stream: Stream): SQL {
   const condition = streamCondition(userId, stream);

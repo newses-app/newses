@@ -299,6 +299,42 @@ describe('EntryService.list', () => {
     expect((await list({ stream: { special: 'fresh' } })).entries).toHaveLength(3);
   });
 
+  it('lists in Kept the kept entries outside any subscription, whatever their score', async () => {
+    // Banana left its feed kept, at a score All would hide; Date left it unkept, as purge
+    // finds it; Apple is starred in its feed.
+    await db
+      .update(userEntries)
+      .set({ subscriptionId: null, note: 'Keep', score: -1_000_000 })
+      .where(eq(userEntries.id, ids.banana ?? 0));
+    await db
+      .update(userEntries)
+      .set({ subscriptionId: null })
+      .where(eq(userEntries.id, ids.date ?? 0));
+    await db
+      .update(userEntries)
+      .set({ starred: true })
+      .where(eq(userEntries.id, ids.apple ?? 0));
+    expect(titles((await list({ stream: { special: 'kept' } })).entries)).toEqual(['Banana bread']);
+    await db
+      .update(userEntries)
+      .set({ starred: true })
+      .where(eq(userEntries.id, ids.date ?? 0));
+    expect(titles((await list({ stream: { special: 'kept' } })).entries)).toEqual([
+      'Banana bread',
+      'Date squares',
+    ]);
+    expect(
+      (
+        await services.entries.list(bob, {
+          stream: { special: 'kept' },
+          view: 'all',
+          limit: 50,
+          content: false,
+        })
+      ).entries,
+    ).toEqual([]);
+  });
+
   it('applies unread and adaptive views', async () => {
     await services.entries.setState(alice, [ids.banana ?? 0, ids.apple ?? 0], { unread: false });
     expect(

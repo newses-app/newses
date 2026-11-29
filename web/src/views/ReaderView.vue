@@ -35,6 +35,7 @@ import { useLabels } from '../composables/useLabels.ts';
 import { usePrefs } from '../composables/usePrefs.ts';
 import { useShortcutHandler } from '../composables/useShortcuts.ts';
 import { useSortOrders } from '../composables/useSortOrders.ts';
+import { useSpecialFeeds } from '../composables/useSpecialFeeds.ts';
 import { useTreeEditing } from '../composables/useTreeEditing.ts';
 import type { ShortcutAction } from '../lib/shortcuts.ts';
 import { safeUrl } from '../lib/format.ts';
@@ -49,7 +50,7 @@ import {
   streamUnread,
   toggledState,
 } from '../lib/reader-view.ts';
-import { labelKey, parseStream, SPECIAL_FEEDS, type StreamKey } from '../lib/streams.ts';
+import { labelKey, parseStream, type StreamKey } from '../lib/streams.ts';
 import { buildTree, flattenTree } from '../lib/tree.ts';
 import { connectivity } from '../offline/connectivity.ts';
 import { syncRequests } from '../offline/status.ts';
@@ -84,6 +85,7 @@ const compact = computed(() => display.width.value < 700);
 const searchOpen = ref(false);
 const VIEW_MODES = ['adaptive', 'all', 'unread'] as const;
 const orders = useSortOrders();
+const specialFeeds = useSpecialFeeds();
 const layoutLabel = computed(() => (combined.value ? t('layout.threePane') : t('layout.combined')));
 /** Below tablet width one pane shows at a time: the list, or the open article. */
 const singlePane = computed(() => display.width.value < 900);
@@ -255,7 +257,7 @@ function stepFeed(delta: 1 | -1) {
     },
   );
   const keys = flattenTree(tree, [
-    ...SPECIAL_FEEDS.map((s) => s.key),
+    ...specialFeeds.value.map((s) => s.key),
     ...(labels.data.value ?? []).map((l) => labelKey(l.id)),
   ]);
   const next = adjacentStream(keys, streamKey.value, delta);

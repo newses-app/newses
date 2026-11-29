@@ -13,6 +13,7 @@ describe('stream keys', () => {
   it('round-trips special feeds, subscriptions, categories, labels, and tags', () => {
     expect(parseStream('all')).toEqual({ special: 'all' });
     expect(parseStream('read')).toEqual({ special: 'recentlyRead' });
+    expect(parseStream('kept')).toEqual({ special: 'kept' });
     expect(parseStream(subscriptionKey(12))).toEqual({ subscriptionId: 12 });
     expect(parseStream(categoryKey(0))).toEqual({ categoryId: 0 });
     expect(parseStream(labelKey(7))).toEqual({ labelId: 7 });
@@ -28,6 +29,7 @@ describe('stream keys', () => {
       'fresh',
       'starred',
       'published',
+      'kept',
       'read',
       'f3',
       'c0',

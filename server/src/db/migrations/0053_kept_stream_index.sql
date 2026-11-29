@@ -1,0 +1,1 @@
+CREATE INDEX "user_entries_unsubscribed_sort_idx" ON "user_entries" USING btree ("user_id","sort_at" DESC NULLS LAST,"id" DESC NULLS LAST) WHERE "user_entries"."subscription_id" IS NULL;

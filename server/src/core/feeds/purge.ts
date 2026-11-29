@@ -2,6 +2,7 @@ import { type SQL, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.ts';
 import type { FeedSettings } from '../config.ts';
 import { iso } from '../entries/entries.ts';
+import { KEPT_ENTRY } from '../entries/kept.ts';
 import { plainText } from '../entries/text.ts';
 import type { ArchivedEnclosure, ArchiveRow, ArchiveWriter, BlobStore } from '../ports.ts';
 import { SHARED_SOURCE } from './credentials.ts';
@@ -17,19 +18,6 @@ const ARCHIVE_BATCH = 1000;
 
 /** How long one purge may spend archiving; the rest waits for the next run. */
 const ARCHIVE_BUDGET_MS = 3 * 60 * 1000;
-
-/** User entries (`ue`) that purge and unsubscribe never delete. */
-export const KEPT_ENTRY = sql`(ue.starred OR ue.published OR ue.note IS NOT NULL
-  OR ue.share_id IS NOT NULL
-  OR EXISTS (SELECT 1 FROM entry_labels el WHERE el.user_entry_id = ue.id))`;
-
-/**
- * Ids of entries some user keeps, as KEPT_ENTRY says, in a form the kept-entry indexes serve; a
- * parenthesised subquery.
- */
-export const KEPT_ENTRY_IDS = sql`(SELECT ue.entry_id FROM user_entries ue
-  WHERE ue.starred OR ue.published OR ue.note IS NOT NULL OR ue.share_id IS NOT NULL
-  UNION SELECT ue.entry_id FROM entry_labels el JOIN user_entries ue ON ue.id = el.user_entry_id)`;
 
 const UNREFERENCED = sql`NOT EXISTS (SELECT 1 FROM user_entries ue WHERE ue.entry_id = e.id)`;
 

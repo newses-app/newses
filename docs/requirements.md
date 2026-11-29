@@ -25,6 +25,7 @@
 | Email | User mail | Family members get articles and a digest of their unread articles by email, at addresses they confirmed, on Docker and AWS |
 | Plugins | Extensibility | Operators add plugins on Docker and AWS; admins enable them and approve the hosts they reach, and users set their own, in the web, desktop, and Android apps; a failing plugin never fails a fetch, a request, or a digest, and is disabled with an alert; authors build on a published API with a guide and a template; the project's own plugins call a webhook when a user's published feed changes and summarise digests with an LLM; on Docker and AWS |
 | Reading order | TTRSS parity | Family members sort headlines by score, and by title in one order online and offline with accented titles beside their letters, in the web, desktop, and Android apps; on Docker and AWS |
+| Kept | TTRSS parity | Family members read the articles they kept from feeds they left under Kept in the web, desktop, and Android apps, and as Archived articles in TTRSS clients; on Docker and AWS |
 | Later | Backlog | Not scheduled |
 
 ## Features
@@ -54,7 +55,7 @@
 |---|---|---|
 | Special feeds | P1 | All articles, Fresh (configurable age), Starred, Published, Recently read, each with unread counts |
 | Archive | P5 | Past articles of subscribed feeds (purged, or older than the subscription) can be browsed per feed and searched; starring, publishing, noting, or labelling one restores it to the feed |
-| Archived feed | Later | Starred/published/noted entries of unsubscribed feeds remain readable under "Archived" |
+| Kept | Kept | Starred, published, noted, labelled, or shared entries outside any subscription (of feeds unsubscribed from, and pages) remain readable under "Kept", and in TTRSS clients' Archived articles |
 | Layouts | P1 | Three-pane (tree / headlines / article) and combined (expanded articles in list) modes; single-pane responsive layout below tablet width, where returning from an article keeps the list's position |
 | View modes | P1 | All, unread only, adaptive (unread if any, else all) |
 | Sorting | P1 | Newest first, oldest first, title |

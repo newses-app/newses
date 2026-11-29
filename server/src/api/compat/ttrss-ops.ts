@@ -113,6 +113,8 @@ function streamFor(feedId: unknown, isCat: boolean): Stream | null {
       return { special: 'all' };
     case -6:
       return { special: 'recentlyRead' };
+    case 0:
+      return { special: 'kept' };
     default:
       return null;
   }

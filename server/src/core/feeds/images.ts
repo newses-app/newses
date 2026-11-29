@@ -8,7 +8,7 @@ import { CONTENT_VERSION } from '../entries/entries.ts';
 import { sign, verify } from '../crypto.ts';
 import type { Blob, BlobStore, Logger } from '../ports.ts';
 import { imageContentType } from './image-type.ts';
-import { KEPT_ENTRY, KEPT_ENTRY_IDS } from './purge.ts';
+import { KEPT_ENTRY, KEPT_ENTRY_IDS } from '../entries/kept.ts';
 import { mapSrcset } from './srcset.ts';
 import { type Fetcher, FetchError } from './http.ts';
 import { httpUrl } from './url.ts';
