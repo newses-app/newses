@@ -24,6 +24,7 @@
 | Mobile refresh and Docker apps | Native apps | Family members reload a list by pulling it down on a touch screen; Docker operators build the Linux, Windows, and Android apps of their release and serve them from their server, which the apps update from; the Docker image ships only what Docker runs |
 | Email | User mail | Family members get articles and a digest of their unread articles by email, at addresses they confirmed, on Docker and AWS |
 | Plugins | Extensibility | Operators add plugins on Docker and AWS; admins enable them and approve the hosts they reach, and users set their own, in the web, desktop, and Android apps; a failing plugin never fails a fetch, a request, or a digest, and is disabled with an alert; authors build on a published API with a guide and a template; the project's own plugins call a webhook when a user's published feed changes and summarise digests with an LLM; on Docker and AWS |
+| Reading order | TTRSS parity | Family members sort headlines by score, and by title in one order online and offline with accented titles beside their letters, in the web, desktop, and Android apps; on Docker and AWS |
 | Later | Backlog | Not scheduled |
 
 ## Features
@@ -57,7 +58,7 @@
 | Layouts | P1 | Three-pane (tree / headlines / article) and combined (expanded articles in list) modes; single-pane responsive layout below tablet width, where returning from an article keeps the list's position |
 | View modes | P1 | All, unread only, adaptive (unread if any, else all) |
 | Sorting | P1 | Newest first, oldest first, title |
-| Score sorting | Later | Sort by score, then date |
+| Score sorting | Reading order | Sort by score, then date |
 | Read state | P1 | Mark read on open; optional mark read on scroll in combined mode; toggle unread |
 | Catch-up | P1 | Mark feed/category/special feed read: all, or older than 1 day / 1 week / 2 weeks |
 | Live counters | P1 | Unread counts update without reload within 5 s of ingest (SSE), falling back to polling when the stream is unavailable |

@@ -34,6 +34,7 @@ import { useCategories, useSubscriptions } from '../composables/useFeeds.ts';
 import { useLabels } from '../composables/useLabels.ts';
 import { usePrefs } from '../composables/usePrefs.ts';
 import { useShortcutHandler } from '../composables/useShortcuts.ts';
+import { useSortOrders } from '../composables/useSortOrders.ts';
 import { useTreeEditing } from '../composables/useTreeEditing.ts';
 import type { ShortcutAction } from '../lib/shortcuts.ts';
 import { safeUrl } from '../lib/format.ts';
@@ -82,7 +83,7 @@ const combined = computed(() => prefs.value.layout === 'combined');
 const compact = computed(() => display.width.value < 700);
 const searchOpen = ref(false);
 const VIEW_MODES = ['adaptive', 'all', 'unread'] as const;
-const ORDERS = ['newest', 'oldest', 'title'] as const;
+const orders = useSortOrders();
 const layoutLabel = computed(() => (combined.value ? t('layout.threePane') : t('layout.combined')));
 /** Below tablet width one pane shows at a time: the list, or the open article. */
 const singlePane = computed(() => display.width.value < 900);
@@ -547,7 +548,7 @@ const showArticle = computed(() => panes.value.article);
           @update:selected="([v]) => v && update({ sortOrder: v })"
         >
           <v-list-item
-            v-for="order in ORDERS"
+            v-for="order in orders"
             :key="order"
             :value="order"
             :title="t(`order.${order}`)"
@@ -624,7 +625,7 @@ const showArticle = computed(() => panes.value.article);
         <div v-if="q === null" role="group" :aria-label="t('order.label')">
           <v-list-subheader aria-hidden="true">{{ t('order.label') }}</v-list-subheader>
           <v-list-item
-            v-for="order in ORDERS"
+            v-for="order in orders"
             :key="order"
             role="menuitemradio"
             :aria-checked="prefs.sortOrder === order"

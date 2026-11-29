@@ -225,6 +225,62 @@ describe('EntryService.list', () => {
     expect(titles((await list({ order: 'title' })).entries)[0]).toBe('Apple pie recipe');
   });
 
+  it('sorts by score, then newest, across pages, refusing a cursor of another order', async () => {
+    for (const [key, score] of [
+      ['banana', 5],
+      ['cherry', 5],
+    ] as const)
+      await db
+        .update(userEntries)
+        .set({ score })
+        .where(eq(userEntries.id, ids[key] ?? 0));
+    const order = 'score';
+    const pages: (string | null)[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await list({ order, limit: 1, cursor });
+      pages.push(...titles(page.entries));
+      cursor = page.cursor ?? undefined;
+    } while (cursor);
+    expect(pages).toEqual(['Cherry tart', 'Banana bread', 'Apple pie recipe', 'Date squares']);
+    const byTitle = await list({ order: 'title', limit: 1 });
+    await expect(list({ order, cursor: byTitle.cursor ?? '' })).rejects.toMatchObject({
+      code: 'invalid_input',
+    });
+  });
+
+  it('sorts titles by ICU root collation, accents beside their letters, across pages', async () => {
+    const three = await db
+      .select({ id: feedSources.id })
+      .from(feedSources)
+      .where(eq(feedSources.url, 'https://three.example/rss'));
+    for (const title of ['Zoo', 'Éclair', 'eclair', 'Ångström', 'apple']) {
+      const [entry] = await db
+        .insert(entries)
+        .values({ feedSourceId: three[0]?.id ?? 0, guid: title, title, contentHash: title })
+        .returning();
+      await db.insert(userEntries).values({
+        userId: alice,
+        entryId: entry?.id ?? 0,
+        subscriptionId: subs.three,
+        sortAt: new Date(),
+      });
+    }
+    const pages: (string | null)[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await list({
+        stream: { subscriptionId: subs.three },
+        order: 'title',
+        limit: 2,
+        cursor,
+      });
+      pages.push(...titles(page.entries));
+      cursor = page.cursor ?? undefined;
+    } while (cursor);
+    expect(pages).toEqual(['Ångström', 'apple', 'Date squares', 'eclair', 'Éclair', 'Zoo']);
+  });
+
   it('selects subscriptions, categories with subcategories, uncategorised, and special feeds', async () => {
     expect(titles((await list({ stream: { subscriptionId: subs.one } })).entries)).toEqual([
       'Apple pie recipe',
@@ -311,6 +367,16 @@ describe('EntryService.list', () => {
     expect([...titles(byTitle.entries), ...titles(byTitleRest.entries)]).toEqual([
       'Apple pie recipe',
       'Cherry tart',
+    ]);
+    await db
+      .update(userEntries)
+      .set({ score: 3 })
+      .where(eq(userEntries.id, ids.cherry ?? 0));
+    const byScore = await list({ q: 'apple', order: 'score', limit: 1 });
+    const byScoreRest = await list({ q: 'apple', order: 'score', cursor: byScore.cursor ?? '' });
+    expect([...titles(byScore.entries), ...titles(byScoreRest.entries)]).toEqual([
+      'Cherry tart',
+      'Apple pie recipe',
     ]);
     await expect(list({ order: 'relevance' })).rejects.toMatchObject({ code: 'invalid_input' });
 

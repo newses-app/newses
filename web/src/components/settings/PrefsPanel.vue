@@ -8,6 +8,7 @@ import { api } from '../../api.ts';
 import { useDurations } from '../../composables/useDurations.ts';
 import { useLanguagePicker } from '../../composables/useLanguage.ts';
 import { usePrefs } from '../../composables/usePrefs.ts';
+import { useSortOrders } from '../../composables/useSortOrders.ts';
 import { parseScore } from '../../lib/score.ts';
 import { supportsApiMinor } from '../../lib/server-url.ts';
 import { useUiStore } from '../../stores/ui.ts';
@@ -27,7 +28,6 @@ const choices = <K extends keyof Prefs>(
     toValue(values).map((value) => ({ title: t(`${prefix}.${String(value)}`), value })),
   );
 const viewItems = choices('viewMode', ['adaptive', 'all', 'unread'], 'view');
-const orderItems = choices('sortOrder', ['newest', 'oldest', 'title'], 'order');
 const layoutItems = choices('layout', ['threePane', 'combined'], 'layout');
 /** Fonts newer than the server would be refused, so they are left out; until it answers, all show. */
 const serverInfo = useQuery({
@@ -42,6 +42,7 @@ const fonts = computed(() =>
   ),
 );
 const fontItems = choices('articleFont', fonts, 'reading.fonts');
+const orderItems = choices('sortOrder', useSortOrders(), 'order');
 const widthItems = choices('articleWidth', ['narrow', 'medium', 'wide', 'full'], 'reading.widths');
 /** The slider shows changes as it moves (mouse or keys) and saves once it rests. */
 const fontSize = ref<number | null>(null);

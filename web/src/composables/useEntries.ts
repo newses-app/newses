@@ -4,6 +4,7 @@ import type {
   EntryListResponse,
   EntryState,
   MarkReadRequest,
+  Prefs,
 } from '@newses/shared';
 import { localTimeZone, normaliseTags } from '@newses/shared/client';
 import { type InfiniteData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/vue-query';
@@ -39,7 +40,7 @@ const PAGE_SIZE = 50;
 export interface EntryListOptions {
   stream: StreamKey;
   view: 'all' | 'unread' | 'adaptive';
-  order: 'newest' | 'oldest' | 'title';
+  order: Prefs['sortOrder'];
   q: string | null;
   content: boolean;
 }

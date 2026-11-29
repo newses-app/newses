@@ -142,6 +142,7 @@ Native build (`build:native`, `web/dist-native`), bundled by the desktop and mob
 - Sign-in asks for a bearer token, which the bridge keeps for the active profile; the login request carries no token, so it ends no other profile's session. Signing in as another user than the profile's moves the app to that user's profile on the server, made if needed, and the profile left stays signed out. Any 401 forgets the token and returns to sign-in; signing out revokes the session, then forgets it.
 - Feed icons load from `iconUrl` on the server. A server before API 1.3 gives an `iconUrl` that needs the session, which an `<img>` cannot send, so against one they load from the user's `iconsPath` (login and session responses; the signed `/feed-icons` path).
 - Against a server before API 1.4 the feed dialog leaves out Pause updates, Hide from All articles, and the check interval.
+- Against a server before API 1.18 the Sort menus and preference leave out By score.
 - Server-relative URLs in entry content (proxied images, links) are made absolute against the server; public page links use the server's origin.
 - The counters stream is read with `fetch`, which can send the token; 204 or an error falls back to polling, and an ended stream reconnects after 5 s.
 - OPML export saves through the bridge. Links to other origins open in the system browser and never navigate the app.
@@ -382,7 +383,7 @@ Key indexes:
 - `user_entries (subscription_id, …)` for feed views.
 - `entries (feed_source_id, published_at DESC)`.
 
-Headline lists use keyset pagination on (sort key, id). `user_entries.sort_at` is a denormalised copy of the entry's published time (fetch time when absent), so every headline view is served by one index. Descending index columns are `NULLS LAST`; queries order the same way so the indexes apply.
+Headline lists use keyset pagination on (sort key, id); score order (API 1.18), highest first, on (score, sort time, id). Title order compares lower-cased titles in ICU's root collation (`und-x-icu`), alike on every PostgreSQL build, and offline lists in `Intl.Collator('en')`, which is that collation untailored; neither title nor score order has an index. `user_entries.sort_at` is a denormalised copy of the entry's published time (fetch time when absent), so every headline view is served by one index. Descending index columns are `NULLS LAST`; queries order the same way so the indexes apply.
 
 Search:
 - `q` is read by `parseSearchQuery` in `shared`, alike for headline lists, the archive, offline search, and TTRSS `getHeadlines`: TTRSS's operators filter the stream, and the rest is free text. Unknown operators and values are free text; operator keywords are English in every language.

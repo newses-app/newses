@@ -6,7 +6,8 @@ import { isTimeZone } from './time-zone.ts';
 import { partialThemeTokensSchema } from './themes.ts';
 
 export const viewModeSchema = z.enum(['all', 'unread', 'adaptive']);
-export const headlineOrderSchema = z.enum(['newest', 'oldest', 'title']);
+/** `score` (API 1.18): highest score first, then as `newest`. */
+export const headlineOrderSchema = z.enum(['newest', 'oldest', 'title', 'score']);
 export const digestFrequencySchema = z.enum(['off', 'daily', 'weekly']);
 
 const LANGUAGE_TAG = /^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$/;

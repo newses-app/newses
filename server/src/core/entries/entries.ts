@@ -32,7 +32,7 @@ const PAGE_CONTENT_BYTES = 2_000_000;
 const contentBytes = (content?: string | null, fullContent?: string | null) =>
   Buffer.byteLength(content ?? '') + Buffer.byteLength(fullContent ?? '');
 
-export type ListOrder = 'newest' | 'oldest' | 'title' | 'relevance';
+export type ListOrder = 'newest' | 'oldest' | 'title' | 'score' | 'relevance';
 
 export interface ListOptions {
   stream: Stream;
@@ -83,7 +83,13 @@ export interface ListResult {
 }
 
 const cursorSchema = z.union([
-  z.object({ v: z.enum(['all', 'unread']), k: z.string(), i: z.number().int() }),
+  // `t`: the time key of an order that breaks ties on it (score).
+  z.object({
+    v: z.enum(['all', 'unread']),
+    k: z.string(),
+    t: z.string().optional(),
+    i: z.number().int(),
+  }),
   z.object({ v: z.enum(['all', 'unread']), o: z.number().int().min(0) }),
 ]);
 type Cursor = z.infer<typeof cursorSchema>;
@@ -128,6 +134,8 @@ export interface HeadlineRow extends Record<string, unknown> {
   full_content?: string | null;
   /** Keyset sort key as text. */
   k?: string;
+  /** Keyset time key as text, for an order with one (`OrderSpec.then`). */
+  kt?: string;
 }
 
 /**
@@ -196,14 +204,24 @@ interface OrderSpec {
   /** Sort key expression; also returned as `k` for the cursor. */
   key: SQL;
   keyType: SQL;
+  /** A timestamptz key breaking ties on `key`, in the same direction; returned as `kt`. */
+  then?: SQL;
   direction: 'ASC' | 'DESC';
 }
 
 function orderSpec(order: Exclude<ListOrder, 'relevance'>, stream: Stream): OrderSpec {
+  // ICU's root collation, so titles sort alike on every database (the default collation is the
+  // platform's) and as the web app's offline lists do; cursors compare in it too.
   if (order === 'title')
-    return { key: sql`lower(coalesce(e.title, ''))`, keyType: sql`text`, direction: 'ASC' };
+    return {
+      key: sql`lower(coalesce(e.title, '') COLLATE "und-x-icu")`,
+      keyType: sql`text`,
+      direction: 'ASC',
+    };
   // Recently read lists in reading order.
   const time = stream.special === 'recentlyRead' ? sql`ue.read_at` : sql`ue.sort_at`;
+  if (order === 'score')
+    return { key: sql`ue.score`, keyType: sql`integer`, then: time, direction: 'DESC' };
   return { key: time, keyType: sql`timestamptz`, direction: order === 'oldest' ? 'ASC' : 'DESC' };
 }
 
@@ -281,7 +299,7 @@ export class EntryService {
               UNION
               SELECT ue.id FROM user_entries ue WHERE ue.user_id = ${userId} AND ${noteMatches(query)}),
             hits AS MATERIALIZED (
-              SELECT ue.id, ue.sort_at AS t, ${spec.key} AS k
+              SELECT ue.id, ue.sort_at AS t, ${spec.key} AS k${spec.then ? sql`, ${spec.then} AS kt` : sql``}
               FROM matched m JOIN user_entries ue ON ue.id = m.id JOIN entries e ON e.id = ue.entry_id
               WHERE ${where})`
         : null;
@@ -305,21 +323,26 @@ export class EntryService {
       rows = result.rows;
     } else {
       const key = hits ? sql`h.k` : spec.key;
+      const then = spec.then && (hits ? sql`h.kt` : spec.then);
       const id = hits ? sql`h.id` : sql`ue.id`;
       const comparison = spec.direction === 'DESC' ? sql`<` : sql`>`;
+      if (cursor && 'k' in cursor && then && cursor.t === undefined)
+        throw new DomainError('invalid_input', 'Invalid cursor');
       const after =
         cursor && 'k' in cursor
-          ? sql` AND (${key}, ${id}) ${comparison} (${cursor.k}::${spec.keyType}, ${cursor.i})`
+          ? then
+            ? sql` AND (${key}, ${then}, ${id}) ${comparison} (${cursor.k}::${spec.keyType}, ${cursor.t}::timestamptz, ${cursor.i})`
+            : sql` AND (${key}, ${id}) ${comparison} (${cursor.k}::${spec.keyType}, ${cursor.i})`
           : sql``;
       const filter = hits ? sql`TRUE` : query ? sql`${where} AND ${matches(query)}` : where;
       // Matches the indexes' `DESC NULLS LAST` (forward) or its backward scan; keys are never null.
       const direction = sql.raw(spec.direction === 'DESC' ? 'DESC NULLS LAST' : 'ASC NULLS FIRST');
       const result = await this.#db.execute<HeadlineRow>(sql`
         ${hits ?? sql``}
-        SELECT ${headlineColumns(options.content)}, ${key}::text AS k
+        SELECT ${headlineColumns(options.content)}, ${key}::text AS k${then ? sql`, ${then}::text AS kt` : sql``}
         FROM ${hits ? sql`hits h JOIN ${HEADLINE_FROM} ON ue.id = h.id` : HEADLINE_FROM}
         WHERE ${filter}${after}
-        ORDER BY ${key} ${direction}, ${id} ${direction}
+        ORDER BY ${key} ${direction}, ${then ? sql`${then} ${direction}, ` : sql``}${id} ${direction}
         ${cursor ? sql`` : sql`OFFSET ${offset}`} LIMIT ${options.limit + 1}`);
       rows = result.rows;
     }
@@ -335,7 +358,8 @@ export class EntryService {
     let next: Cursor | null = null;
     if (rows.length > size && last) {
       if (order === 'relevance') next = { v: view, o: offset + size };
-      else if (last.k != null) next = { v: view, k: last.k, i: Number(last.id) };
+      else if (last.k != null)
+        next = { v: view, k: last.k, ...(last.kt != null && { t: last.kt }), i: Number(last.id) };
     }
     const entries = page.map(toEntry);
     if (options.content || options.enclosures) await this.#attachEnclosures(page, entries);

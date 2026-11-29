@@ -510,7 +510,8 @@
     "label": "Sort",
     "newest": "Newest first",
     "oldest": "Oldest first",
-    "title": "By title"
+    "title": "By title",
+    "score": "By score"
   },
   "layout": {
     "label": "Layout",

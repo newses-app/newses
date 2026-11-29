@@ -115,6 +115,28 @@ describe('localPage', () => {
         (e) => e.id,
       ),
     ).toEqual([3, 2, 1]);
+    // As the server's ICU root collation: accents beside their letters, not after z.
+    const accented = ['Zoo', 'Éclair', 'eclair', 'Ångström', 'apple'].map((title, i) =>
+      entry(i + 1, { title }),
+    );
+    expect(
+      localPage(
+        accented,
+        { stream: {}, view: 'all', order: 'title', limit: 9 },
+        context,
+      ).entries.map((e) => e.title),
+    ).toEqual(['Ångström', 'apple', 'eclair', 'Éclair', 'Zoo']);
+    // Highest score first, then newest.
+    const scored = [
+      entry(1, { score: 0, sortAt: ago(1) }),
+      entry(2, { score: 5, sortAt: ago(3) }),
+      entry(3, { score: 5, sortAt: ago(2) }),
+    ];
+    expect(
+      localPage(scored, { stream: {}, view: 'all', order: 'score', limit: 9 }, context).entries.map(
+        (e) => e.id,
+      ),
+    ).toEqual([3, 2, 1]);
     const read = [
       entry(1, { unread: false, readAt: ago(5) }),
       entry(2, { unread: false, readAt: ago(1) }),

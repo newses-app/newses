@@ -1,4 +1,11 @@
-import type { Category, Entry, EntryListResponse, Stream, Subscription } from '@newses/shared';
+import type {
+  Category,
+  Entry,
+  EntryListResponse,
+  Prefs,
+  Stream,
+  Subscription,
+} from '@newses/shared';
 
 /** Recently read lists entries read within this many days, as on the server. */
 const RECENTLY_READ_DAYS = 7;
@@ -18,7 +25,7 @@ export interface StreamContext {
 export interface LocalListQuery {
   stream: Stream;
   view: 'all' | 'unread' | 'adaptive';
-  order: 'newest' | 'oldest' | 'title';
+  order: Prefs['sortOrder'];
   cursor?: string | undefined;
   limit: number;
 }
@@ -97,16 +104,25 @@ const hidesLowScores = (stream: Stream) =>
 
 const OFFSET_PREFIX = 'local:';
 
+/**
+ * The server's title order, ICU's root collation (`und-x-icu`); English uses it untailored, and
+ * `und` would resolve to the browser's own language.
+ */
+const titleCollator = new Intl.Collator('en');
+
 function compare(order: LocalListQuery['order'], stream: Stream) {
   if (order === 'title') {
     const key = (e: Entry) => (e.title ?? '').toLowerCase();
-    return (a: Entry, b: Entry) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : a.id - b.id);
+    return (a: Entry, b: Entry) => titleCollator.compare(key(a), key(b)) || a.id - b.id;
   }
   // Recently read lists in reading order.
   const time = (e: Entry) => (stream.special === 'recentlyRead' ? (e.readAt ?? '') : e.sortAt);
   const sign = order === 'oldest' ? 1 : -1;
-  return (a: Entry, b: Entry) =>
+  const byTime = (a: Entry, b: Entry) =>
     time(a) === time(b) ? sign * (a.id - b.id) : time(a) < time(b) ? -sign : sign;
+  // Highest score first, then newest.
+  if (order === 'score') return (a: Entry, b: Entry) => b.score - a.score || byTime(a, b);
+  return byTime;
 }
 
 /**
