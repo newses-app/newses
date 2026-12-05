@@ -137,7 +137,7 @@ services:
   # token in PUSH_TOKENS; reading needs a user given access to them. Enable with
   # COMPOSE_PROFILES=ntfy in .env.
   ntfy:
-    image: binwiederhier/ntfy:v2.33.1@sha256:29bc952294d58957f6ca6638eca9a653a33555989224edbdf4bb9433ee606497
+    image: binwiederhier/ntfy:v2.38.3@sha256:874299b207a9815e7a0cf551b3a094241db7604fa2d274bbd86f569154b6ea51
     profiles: [ntfy]
     restart: unless-stopped
     command: serve
