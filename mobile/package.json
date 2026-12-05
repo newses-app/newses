@@ -23,7 +23,7 @@
     "@capacitor/share": "^8.0.3"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.5.3",
+    "@capacitor/cli": "^8.6.3",
     "@newses/shared": "workspace:*",
     "esbuild": "^0.28.2"
   }
