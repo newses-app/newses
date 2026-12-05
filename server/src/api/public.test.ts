@@ -1,7 +1,7 @@
 import pino from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDb } from '../db/client.ts';
-import { FakeFetcher, rss } from '../test/fake-fetcher.ts';
+import { daysAgo, FakeFetcher, rss } from '../test/fake-fetcher.ts';
 import { createTestDatabase, type TestDatabase } from '../test/database.ts';
 import { createTestServices } from '../test/services.ts';
 import { type ApiServices, buildApp } from './app.ts';
@@ -14,9 +14,9 @@ const fetcher = new FakeFetcher().set('https://food.example/rss', {
       title: 'Fish &amp;amp; &amp;lt;Chips&amp;gt;',
       link: 'https://food.example/fish',
       description: '<p>Crispy</p><img src="https://img.example/fish.png">',
-      pubDate: 'Sat, 03 Oct 2026 10:00:00 GMT',
+      pubDate: daysAgo(2),
     },
-    { guid: '2', title: 'Soup', description: 'Hot', pubDate: 'Sun, 04 Oct 2026 10:00:00 GMT' },
+    { guid: '2', title: 'Soup', description: 'Hot', pubDate: daysAgo(1) },
   ]),
 });
 

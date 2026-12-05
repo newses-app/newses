@@ -76,6 +76,12 @@ export interface FeedItem {
   enclosure?: string;
 }
 
+/**
+ * A `pubDate` `days` before now: fixed dates age past the purge window (60 days in tests), and
+ * ingest then skips their entries.
+ */
+export const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toUTCString();
+
 export const rss = (title: string, link = 'https://site.example/', items: FeedItem[] = []) =>
   `<?xml version="1.0"?><rss version="2.0"><channel><title>${title}</title><link>${link}</link><description>d</description>${items
     .map(

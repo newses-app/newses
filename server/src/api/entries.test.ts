@@ -4,7 +4,7 @@ import { API_VERSION, createApiClient, MAX_CATEGORY_TITLE_LENGTH } from '@newses
 import pino from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDb } from '../db/client.ts';
-import { FakeFetcher, rss } from '../test/fake-fetcher.ts';
+import { daysAgo, FakeFetcher, rss } from '../test/fake-fetcher.ts';
 import { RecordingRealtime } from '../test/fakes.ts';
 import { createTestServices } from '../test/services.ts';
 import { createTestDatabase, type TestDatabase } from '../test/database.ts';
@@ -21,13 +21,13 @@ const fetcher = new FakeFetcher().set('https://news.example/rss', {
       guid: '1',
       title: 'First story',
       description: 'About kittens',
-      pubDate: 'Sat, 03 Oct 2026 10:00:00 GMT',
+      pubDate: daysAgo(2),
     },
     {
       guid: '2',
       title: 'Second story',
       description: 'About puppies',
-      pubDate: 'Sun, 04 Oct 2026 10:00:00 GMT',
+      pubDate: daysAgo(1),
     },
   ]),
 });
