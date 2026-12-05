@@ -13,7 +13,8 @@ Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md). Report v
 ## Pull requests
 
 - Branch from `dev` and target `dev`; `main` is the released state.
-- `pnpm check` passes.
+- `pnpm check` passes; the CI check runs it on every pull request, and must pass before it merges.
+- Pull requests are squash-merged: the title becomes the commit's first line.
 - Tests for the change sit next to the code (`*.test.ts`).
 - Docs change in the same pull request, in the doc that owns the fact (`AGENTS.md`'s docs map).
 - A change to the stack, architecture, data model concepts, API surface, hosting, security model, or a feature's scope comes with an ADR in `docs/adr/`.

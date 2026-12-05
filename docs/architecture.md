@@ -20,7 +20,7 @@
 | Mobile | Capacitor (Android) |
 | Tests | Vitest (v8 coverage), Testcontainers (Postgres), Playwright, axe-core (WCAG 2.2 AA scans in the Playwright suite) |
 | Infrastructure | AWS CDK (TypeScript) |
-| CI/CD | CDK Pipelines (CodePipeline + CodeBuild) defined in `infra/`; no GitHub workflows |
+| CI/CD | CDK Pipelines (CodePipeline + CodeBuild) defined in `infra/` build and deploy; GitHub Actions (`.github/workflows/ci.yml`) only checks pull requests and `dev`, as the `check` the `dev` and `main` rulesets require; Dependabot (`.github/dependabot.yml`) opens weekly updates against `dev` |
 
 ## Repository layout
 

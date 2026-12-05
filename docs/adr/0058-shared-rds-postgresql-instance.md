@@ -1,6 +1,6 @@
 # 0058. Shared RDS PostgreSQL instance and runtime budget
 
-- Status: Accepted
+- Status: Superseded by 0106
 - Date: 2026-10-12
 - Supersedes 0031, 0057
 
