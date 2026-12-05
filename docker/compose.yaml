@@ -176,7 +176,7 @@ services:
   # Enable with COMPOSE_PROFILES=observability in .env, and set
   # OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318 there.
   lgtm:
-    image: grafana/otel-lgtm:0.33.1
+    image: grafana/otel-lgtm:0.41.2
     profiles: [observability]
     restart: unless-stopped
     ports:
