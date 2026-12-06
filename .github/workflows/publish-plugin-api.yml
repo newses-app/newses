@@ -1,0 +1,47 @@
+# Publishes @newses/plugin-api to npm when a plugin-api-v* tag is pushed, with provenance, through
+# npm trusted publishing: this repository, workflow, and the npm environment are the package's
+# trusted publisher on npmjs.com, and no token is stored. The npm environment deploys only from
+# plugin-api-v* tags.
+#
+#   plugin-api-v0.1.5-rc.1   a release candidate of PLUGIN_API_VERSION 0.1.5, to the next dist-tag
+#   plugin-api-v0.1.5        PLUGIN_API_VERSION 0.1.5, to latest, from a commit on main only
+name: Publish plugin API
+
+on:
+  push:
+    tags: ['plugin-api-v*']
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The history of main, to check a release is on it.
+          fetch-depth: 0
+      - name: Check a release is on main
+        run: |
+          version=${GITHUB_REF_NAME#plugin-api-v}
+          if [[ $version != *-* ]] && ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$version is not on main: release candidates come from dev, releases from main"
+            exit 1
+          fi
+      # The pnpm version is package.json's packageManager.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @newses/plugin-api typecheck
+      - run: pnpm exec vitest run --project @newses/plugin-api
+      # Refuses a tag that isn't PLUGIN_API_VERSION or a release candidate of it, a version npm
+      # has, and a release candidate of a version npm has.
+      - run: node plugin-api/src/publish.ts --publish --version "${GITHUB_REF_NAME#plugin-api-v}"

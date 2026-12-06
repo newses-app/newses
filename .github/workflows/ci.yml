@@ -35,3 +35,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm audit --prod --audit-level high
+      # Builds @newses/plugin-api as npm gets it, and fails on a contract change since the
+      # published PLUGIN_API_VERSION.
+      - run: node plugin-api/src/publish.ts --check
