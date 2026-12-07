@@ -7,7 +7,7 @@ const { t } = useI18n();
 
 <template>
   <span class="unread-count text-label-medium">
-    <span aria-hidden="true">{{ n }}</span
-    >{{ ' ' }}<span class="d-sr-only">{{ t('tree.unread', { n }) }}</span>
+    <span aria-hidden="true">{{ n }}</span>{{ ' '
+    }}<span class="d-sr-only">{{ t('tree.unread', { n }) }}</span>
   </span>
 </template>

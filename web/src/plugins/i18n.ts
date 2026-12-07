@@ -26,6 +26,8 @@ const vuetifyFiles: Record<string, MessageFile<typeof vuetifyEn>> = import.meta.
 }>('../locales/vuetify/*.ts');
 
 export const i18n = createI18n<[MessageSchema], string, false>({
+  // v11 still defaults to Legacy API mode, so this keeps Composition API mode; v12 drops the option.
+  // eslint-disable-next-line @typescript-eslint/no-deprecated
   legacy: false,
   locale: DEFAULT_LOCALE,
   fallbackLocale: DEFAULT_LOCALE,

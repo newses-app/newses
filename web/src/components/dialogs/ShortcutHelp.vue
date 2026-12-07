@@ -42,8 +42,8 @@ const restoreFocus = useReturnFocus(() => ui.helpOpen);
                     <td class="py-1 pe-4 text-no-wrap">
                       <span dir="ltr">
                         <template v-for="(key, index) in displayKeys(sequence)" :key="index">
-                          <kbd>{{ key }}</kbd
-                          ><span v-if="index < displayKeys(sequence).length - 1"> </span>
+                          <kbd>{{ key }}</kbd><span v-if="index < displayKeys(sequence).length - 1">
+                          </span>
                         </template>
                       </span>
                     </td>

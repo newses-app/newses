@@ -51,7 +51,7 @@ const ONE_STREAM = {
 export const searchTimeZoneSchema = z
   .string()
   .max(64)
-  .refine(isTimeZone, { message: 'Unknown time zone' })
+  .refine(isTimeZone, { error: 'Unknown time zone' })
   .optional();
 
 export const entryListQuerySchema = streamSchema
@@ -138,7 +138,7 @@ const entryFlagsSchema = z
   .partial();
 
 export const entryStateSchema = entryFlagsSchema.refine((s) => Object.keys(s).length > 0, {
-  message: 'Set at least one flag',
+  error: 'Set at least one flag',
 });
 
 /**
@@ -155,7 +155,7 @@ export const entryStateRequestSchema = entryFlagsSchema
       s.starred !== undefined ||
       s.published !== undefined ||
       s.score !== undefined,
-    { message: 'Set at least one flag' },
+    { error: 'Set at least one flag' },
   );
 
 export const bulkEntryStateRequestSchema = z
@@ -173,7 +173,7 @@ export const bulkEntryStateRequestSchema = z
       s.starred !== undefined ||
       s.published !== undefined ||
       s.score !== undefined,
-    { message: 'Set at least one flag' },
+    { error: 'Set at least one flag' },
   );
 
 /**

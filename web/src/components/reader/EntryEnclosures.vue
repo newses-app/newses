@@ -68,8 +68,7 @@ const aspectRatio = ({ enclosure }: EnclosureView) =>
         :style="{ aspectRatio: aspectRatio(view) }"
       />
       <figcaption class="text-body-small text-medium-emphasis">
-        <bdi>{{ view.name }}</bdi
-        ><span v-if="details(view)"> · {{ details(view) }}</span>
+        <bdi>{{ view.name }}</bdi><span v-if="details(view)"> · {{ details(view) }}</span>
       </figcaption>
     </figure>
     <ul v-if="images.length" class="enclosure-gallery mb-3">
