@@ -10,6 +10,10 @@ updates:
       semver-major-days: 7
     labels: [dependencies]
     groups:
+      # OpenTelemetry's packages work only at matching versions, so they move together, majors too.
+      # An update joins the first group that matches it, so this one comes first.
+      opentelemetry:
+        patterns: ['@opentelemetry/*', '@fastify/otel']
       production:
         dependency-type: production
         update-types: [minor, patch]
