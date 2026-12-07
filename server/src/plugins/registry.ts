@@ -108,14 +108,14 @@ const definitionSchema = z
     actions: actionsSchema.optional(),
   })
   .refine((plugin) => !plugin.settings?.user || plugin.scopes.includes('user'), {
-    message: 'user settings need the user scope',
+    error: 'user settings need the user scope',
     path: ['settings', 'user'],
   })
   .refine(
     (plugin) =>
       plugin.settings?.user !== undefined ||
       !Object.values(plugin.actions ?? {}).some((action) => action.digest),
-    { message: 'an action given a digest needs user settings', path: ['actions'] },
+    { error: 'an action given a digest needs user settings', path: ['actions'] },
   );
 
 const idOf = (plugin: unknown) => {

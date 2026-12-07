@@ -115,8 +115,9 @@ const link = (entry: Entry) => ({
             </span>
           </template>
           <v-list-item-title class="headline-title">
-            <bdi :lang="entry.lang ?? undefined">{{ entry.title ?? t('entries.untitled') }}</bdi
-            >{{ ' ' }}
+            <bdi :lang="entry.lang ?? undefined">{{ entry.title ?? t('entries.untitled') }}</bdi>{{
+              ' '
+            }}
             <LabelChip v-for="label in entryLabels(entry)" :key="label.id" :label="label" />
           </v-list-item-title>
           <v-list-item-subtitle>
@@ -132,8 +133,7 @@ const link = (entry: Entry) => ({
             <span v-if="entry.note" class="note">
               —
               <v-icon :icon="mdiNoteTextOutline" size="14" aria-hidden="true" />
-              <span class="d-sr-only">{{ t('entries.noteLabel') }}</span
-              >{{ ' ' }}
+              <span class="d-sr-only">{{ t('entries.noteLabel') }}</span>{{ ' ' }}
               <bdi>{{ entry.note }}</bdi>
             </span>
             <template v-if="showPreview && entry.excerpt">

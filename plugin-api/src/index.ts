@@ -366,7 +366,7 @@ export const digestAdditionsSchema: z.ZodType<DigestAdditions | null | undefined
               section.items.reduce((n, item) => n + item.text.length, 0),
             0,
           ) <= DIGEST_LIMITS.sectionsText,
-        { message: `Sections hold at most ${String(DIGEST_LIMITS.sectionsText)} characters` },
+        { error: `Sections hold at most ${String(DIGEST_LIMITS.sectionsText)} characters` },
       )
       .nullish(),
     entries: z

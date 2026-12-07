@@ -69,7 +69,7 @@ export class GeneratedParameter extends Construct {
   private static provider(stack: Stack): cr.Provider {
     const id = 'GeneratedParameterProvider';
     const existing = stack.node.tryFindChild(id);
-    if (existing) return existing as cr.Provider;
+    if (existing instanceof cr.Provider) return existing;
     const onEventHandler = new nodejs.NodejsFunction(stack, `${id}Handler`, {
       entry: fileURLToPath(new URL('generated-parameter-handler.ts', import.meta.url)),
       projectRoot: REPO_ROOT,

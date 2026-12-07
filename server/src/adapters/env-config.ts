@@ -91,21 +91,21 @@ const schema = z
     ADMIN_PASSWORD: passwordSchema.optional(),
   })
   .refine((e) => (e.ADMIN_LOGIN === undefined) === (e.ADMIN_PASSWORD === undefined), {
-    message: 'ADMIN_LOGIN and ADMIN_PASSWORD must be set together',
+    error: 'ADMIN_LOGIN and ADMIN_PASSWORD must be set together',
     path: ['ADMIN_PASSWORD'],
   })
   .refine((e) => e.ALERT_EMAIL_TO === undefined || e.SMTP_URL !== undefined, {
-    message: 'ALERT_EMAIL_TO needs SMTP_URL',
+    error: 'ALERT_EMAIL_TO needs SMTP_URL',
     path: ['SMTP_URL'],
   })
   .refine((e) => e.SMTP_URL === undefined || e.MAIL_SES_CONFIGURATION_SET === undefined, {
-    message: 'SMTP_URL and MAIL_SES_CONFIGURATION_SET cannot both be set',
+    error: 'SMTP_URL and MAIL_SES_CONFIGURATION_SET cannot both be set',
     path: ['MAIL_SES_CONFIGURATION_SET'],
   })
   .refine(
     (e) => (e.ARCHIVE_ATHENA_WORKGROUP === undefined) === (e.ARCHIVE_ATHENA_DATABASE === undefined),
     {
-      message: 'ARCHIVE_ATHENA_WORKGROUP and ARCHIVE_ATHENA_DATABASE must be set together',
+      error: 'ARCHIVE_ATHENA_WORKGROUP and ARCHIVE_ATHENA_DATABASE must be set together',
       path: ['ARCHIVE_ATHENA_DATABASE'],
     },
   );

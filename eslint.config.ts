@@ -37,6 +37,11 @@ export default defineConfig(
       '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
     },
   },
+  // Tests hand fakes to code that takes clients and databases.
+  {
+    files: ['**/*.test.ts'],
+    rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },
+  },
   {
     files: ['server/src/**/*.ts'],
     plugins: { 'import-x': importX },

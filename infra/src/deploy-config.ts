@@ -78,7 +78,7 @@ export const deployConfigSchema = z
     budgetUsd: z.number().positive(),
     /** Login of each stage's first admin, created with a generated password. */
     adminLogin: loginNameSchema.refine((login) => !isReservedAdminLogin(login), {
-      message: 'too well known for the first admin; choose another login',
+      error: 'too well known for the first admin; choose another login',
     }),
     stages: z.array(stageSchema).min(1),
   })
