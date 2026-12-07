@@ -4,7 +4,7 @@ import { z } from 'zod';
  * The version of this contract. A plugin's `apiVersion` must accept it: while the major is 0,
  * additions raise the patch and breaking changes the minor.
  */
-export const PLUGIN_API_VERSION = '0.1.4';
+export const PLUGIN_API_VERSION = '0.1.5';
 
 /**
  * Where a plugin is turned on. Admins enable every plugin for the instance; with `user`, each
