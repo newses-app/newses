@@ -20,3 +20,8 @@ allowBuilds:
 
 # Type-aware linting needs more than the default heap on 2 GB-limited build hosts.
 nodeOptions: --max-old-space-size=4096
+
+overrides:
+  # drizzle-kit still loads @esbuild-kit, which asks for esbuild 0.18; it calls only transform and
+  # transformSync, which 0.25 keeps. Remove once drizzle-kit drops @esbuild-kit.
+  '@esbuild-kit/core-utils>esbuild': ^0.25.0
