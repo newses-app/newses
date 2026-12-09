@@ -24,7 +24,7 @@
   "devDependencies": {
     "@newses/shared": "workspace:*",
     "dmg-builder": "^26.18.0",
-    "electron": "^44.9.1",
+    "electron": "^45.6.1",
     "electron-builder": "^26.18.0",
     "electron-builder-squirrel-windows": "^26.18.0",
     "electron-updater": "^6.8.11",
