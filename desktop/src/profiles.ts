@@ -13,13 +13,13 @@ export function settingsProfileStorage(
       return Promise.resolve(profiles ? { profiles, active: activeProfile ?? null } : null);
     },
     save: ({ profiles, active }) => settings.update({ profiles, activeProfile: active }),
-    getToken: (id) => Promise.resolve(tokens.get(id)),
+    getToken: (id) => tokens.get(id),
     setToken: (id, token) => tokens.set(id, token),
     removeToken: (id) => tokens.clear(id),
-    loadLegacy() {
+    async loadLegacy() {
       const { serverUrl, token } = settings.get();
-      if (serverUrl === undefined && token === undefined) return Promise.resolve(null);
-      return Promise.resolve({ serverUrl: serverUrl ?? null, token: tokens.legacy() });
+      if (serverUrl === undefined && token === undefined) return null;
+      return { serverUrl: serverUrl ?? null, token: await tokens.legacy() };
     },
     removeLegacy: () => settings.update({ serverUrl: undefined, token: undefined }),
   };

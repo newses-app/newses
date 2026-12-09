@@ -40,10 +40,11 @@ export const dialog = {
 export const nativeTheme = { themeSource: 'system', shouldUseDarkColors: false };
 
 export const safeStorage = {
-  isEncryptionAvailable: () => true,
+  isAsyncEncryptionAvailable: () => Promise.resolve(true),
   getSelectedStorageBackend: () => 'gnome_libsecret',
-  encryptString: (text: string) => Buffer.from(`enc:${text}`),
-  decryptString: (data: Buffer) => data.toString().slice(4),
+  encryptStringAsync: (text: string) => Promise.resolve(Buffer.from(`enc:${text}`)),
+  decryptStringAsync: (data: Buffer) =>
+    Promise.resolve({ result: data.toString().slice(4), shouldReEncrypt: false }),
 };
 
 export const net = {

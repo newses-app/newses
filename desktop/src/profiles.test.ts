@@ -18,10 +18,11 @@ afterEach(async () => {
 });
 
 const encryption = (backend = 'gnome_libsecret'): Encryption => ({
-  isEncryptionAvailable: () => true,
+  isAsyncEncryptionAvailable: () => Promise.resolve(true),
   getSelectedStorageBackend: () => backend,
-  encryptString: (text) => Buffer.from(`enc:${text}`),
-  decryptString: (data) => data.toString().slice(4),
+  encryptStringAsync: (text) => Promise.resolve(Buffer.from(`enc:${text}`)),
+  decryptStringAsync: (data) =>
+    Promise.resolve({ result: data.toString().slice(4), shouldReEncrypt: false }),
 });
 
 async function open(backend?: string) {

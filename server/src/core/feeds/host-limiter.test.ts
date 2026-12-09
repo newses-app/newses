@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HostLimiter } from './host-limiter.ts';
 
 describe('HostLimiter', () => {
@@ -25,18 +25,26 @@ describe('HostLimiter', () => {
 });
 
 describe('HostLimiter spacing', () => {
+  // Fake timers: real ones fire late on a busy machine, which shortens the gaps the test measures.
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('spaces task starts per host', async () => {
     const limiter = new HostLimiter(2, 40);
+    const t0 = Date.now();
     const starts: Record<'a' | 'b', number[]> = { a: [], b: [] };
     const task = (host: 'a' | 'b') =>
       limiter.run(host, () => {
-        starts[host].push(Date.now());
+        starts[host].push(Date.now() - t0);
         return Promise.resolve();
       });
-    await Promise.all([task('a'), task('a'), task('a'), task('b')]);
-    const [a0 = 0, a1 = 0, a2 = 0] = starts.a;
-    expect(a1 - a0).toBeGreaterThanOrEqual(35);
-    expect(a2 - a1).toBeGreaterThanOrEqual(35);
-    expect((starts.b[0] ?? 0) - a0).toBeLessThan(35);
+    const done = Promise.all([task('a'), task('a'), task('a'), task('b')]);
+    await vi.runAllTimersAsync();
+    await done;
+    expect(starts).toEqual({ a: [0, 40, 80], b: [0] });
   });
 });

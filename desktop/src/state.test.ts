@@ -14,16 +14,18 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
+/** Encrypts under `enc:`; decrypts that, and `old:` (a rotated key) with `shouldReEncrypt`. */
 const encryption = (backend = 'gnome_libsecret', available = true): Encryption => ({
-  isEncryptionAvailable: () => available,
+  isAsyncEncryptionAvailable: () => Promise.resolve(available),
   getSelectedStorageBackend: () => backend,
-  encryptString: (text) => Buffer.from(`enc:${text}`),
-  decryptString: (data) => {
+  encryptStringAsync: (text) => Promise.resolve(Buffer.from(`enc:${text}`)),
+  decryptStringAsync: (data) => {
     const text = data.toString();
-    if (!text.startsWith('enc:')) throw new Error('bad key');
-    return text.slice(4);
+    if (!/^(enc|old):/.test(text)) return Promise.reject(new Error('bad key'));
+    return Promise.resolve({ result: text.slice(4), shouldReEncrypt: text.startsWith('old:') });
   },
 });
+const stored = (text: string) => Buffer.from(text).toString('base64');
 
 describe('openSettings', () => {
   it('starts empty, then keeps changes across opens, readable by the user only', async () => {
@@ -46,29 +48,38 @@ describe('token store', () => {
     await tokens.set('b', 't1k');
     expect(await readFile(file, 'utf8')).not.toContain('"t0k"');
     const reopened = createTokenStore(await openSettings(file), encryption(), 'linux');
-    expect(reopened.get('a')).toBe('t0k');
+    expect(await reopened.get('a')).toBe('t0k');
     await reopened.clear('a');
-    expect(reopened.get('a')).toBeNull();
+    expect(await reopened.get('a')).toBeNull();
     const again = createTokenStore(await openSettings(file), encryption(), 'linux');
-    expect([again.get('a'), again.get('b')]).toEqual([null, 't1k']);
+    expect([await again.get('a'), await again.get('b')]).toEqual([null, 't1k']);
   });
 
   it('keeps tokens in memory only without a Linux keyring', async () => {
-    expect(canKeepToken(encryption('basic_text'), 'linux')).toBe(false);
-    expect(canKeepToken(encryption('basic_text'), 'win32')).toBe(true);
-    expect(canKeepToken(encryption('dpapi', false), 'win32')).toBe(false);
+    expect(await canKeepToken(encryption('basic_text'), 'linux')).toBe(false);
+    expect(await canKeepToken(encryption('basic_text'), 'win32')).toBe(true);
+    expect(await canKeepToken(encryption('dpapi', false), 'win32')).toBe(false);
     const file = join(dir, 'settings.json');
     const tokens = createTokenStore(await openSettings(file), encryption('basic_text'), 'linux');
     await tokens.set('a', 't0k');
-    expect(tokens.get('a')).toBe('t0k');
+    expect(await tokens.get('a')).toBe('t0k');
     const reopened = createTokenStore(await openSettings(file), encryption('basic_text'), 'linux');
-    expect(reopened.get('a')).toBeNull();
+    expect(await reopened.get('a')).toBeNull();
   });
 
   it('asks for sign-in when a token cannot be decrypted', async () => {
     const settings = await openSettings(join(dir, 'settings.json'));
-    await settings.update({ tokens: { a: Buffer.from('other').toString('base64') } });
-    expect(createTokenStore(settings, encryption(), 'win32').get('a')).toBeNull();
+    await settings.update({ tokens: { a: stored('other') } });
+    expect(await createTokenStore(settings, encryption(), 'win32').get('a')).toBeNull();
+  });
+
+  it('keeps a token under the new key once its key has rotated', async () => {
+    const settings = await openSettings(join(dir, 'settings.json'));
+    await settings.update({ tokens: { a: stored('old:t0k'), b: stored('old:t1k') } });
+    const tokens = createTokenStore(settings, encryption(), 'win32');
+    expect(await tokens.get('a')).toBe('t0k');
+    expect(settings.get().tokens).toEqual({ a: stored('enc:t0k'), b: stored('old:t1k') });
+    expect(await tokens.get('a')).toBe('t0k');
   });
 });
 
