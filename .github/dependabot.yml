@@ -14,16 +14,25 @@ updates:
       # An update joins the first group that matches it, so this one comes first.
       opentelemetry:
         patterns: ['@opentelemetry/*', '@fastify/otel']
-      production:
-        dependency-type: production
-        update-types: [minor, patch]
-      development:
-        dependency-type: development
+      # Capacitor's core, platform, CLI, and plugins share a major, so its majors move together.
+      capacitor:
+        patterns: ['@capacitor/*', '@aparajita/capacitor-secure-storage']
+        update-types: [major]
+      # Every update rewrites pnpm-lock.yaml, so the rest share one pull request a week.
+      npm:
+        patterns: ['*']
         update-types: [minor, patch]
     ignore:
       # Types match the Node the server runs on (.nvmrc, the Docker image): Node 24.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+      # Capacitor 9 waits for a @aparajita/capacitor-secure-storage release that supports it;
+      # 8.0.1 depends on @capacitor/core 8.
+      - dependency-name: '@capacitor/*'
+        update-types: ['version-update:semver-major']
+      # Vuetify 4.4's prop types leave out undefined, which exactOptionalPropertyTypes rejects.
+      - dependency-name: vuetify
+        versions: ['4.4.x']
   - package-ecosystem: docker
     directory: /docker
     schedule:
