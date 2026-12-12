@@ -23,7 +23,7 @@
     "@fastify/compress": "^9.3.1",
     "@fastify/cookie": "^11.1.5",
     "@fastify/cors": "^11.4.3",
-    "@fastify/otel": "^1.0.2",
+    "@fastify/otel": "^1.0.3",
     "@fastify/static": "^11.0.0",
     "@fastify/swagger": "^9.9.5",
     "@mozilla/readability": "^0.6.0",
