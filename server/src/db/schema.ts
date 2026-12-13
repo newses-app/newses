@@ -4,6 +4,7 @@ import {
   type AnyPgColumn,
   bigint,
   boolean,
+  check,
   customType,
   date,
   index,
@@ -650,6 +651,8 @@ export const filterActions = pgTable(
 );
 
 // Secret keys in public URLs (published feed). Stored as is, so the URL can be shown again.
+// A `published` key opens the user's published feed; a `stream` key a generated feed of exactly
+// one target: a subscription, a category, a label, or a special feed (`uncategorized` included).
 export const accessKeys = pgTable(
   'access_keys',
   {
@@ -659,9 +662,27 @@ export const accessKeys = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     purpose: text('purpose').notNull(),
     key: text('key').notNull().unique(),
+    subscriptionId: integer('subscription_id').references(() => subscriptions.id, {
+      onDelete: 'cascade',
+    }),
+    categoryId: integer('category_id').references(() => categories.id, { onDelete: 'cascade' }),
+    labelId: integer('label_id').references(() => labels.id, { onDelete: 'cascade' }),
+    special: text('special'),
     createdAt: tstz('created_at').notNull().defaultNow(),
   },
-  (t) => [unique('access_keys_user_purpose_key').on(t.userId, t.purpose)],
+  (t) => [
+    unique('access_keys_user_target_key')
+      .on(t.userId, t.purpose, t.subscriptionId, t.categoryId, t.labelId, t.special)
+      .nullsNotDistinct(),
+    check(
+      'access_keys_target_check',
+      sql`CASE ${t.purpose}
+        WHEN 'published' THEN num_nonnulls(${t.subscriptionId}, ${t.categoryId}, ${t.labelId}, ${t.special}) = 0
+        WHEN 'stream' THEN num_nonnulls(${t.subscriptionId}, ${t.categoryId}, ${t.labelId}, ${t.special}) = 1
+          AND (${t.special} IS NULL OR ${t.special} IN ('all', 'fresh', 'starred', 'recentlyRead', 'uncategorized'))
+        ELSE false END`,
+    ),
+  ],
 );
 
 export const tombstones = pgTable(

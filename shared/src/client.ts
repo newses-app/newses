@@ -35,6 +35,8 @@ import type {
   EntryStateRequest,
   EntryTagsChange,
   FullTextResponse,
+  GeneratedFeed,
+  GeneratedFeedStream,
   MarkReadRequest,
   PublishedFeedResponse,
   PublishPageRequest,
@@ -507,6 +509,20 @@ export function createApiClient(options: ApiClientOptions = {}) {
       /** Publishes a page from outside the feeds, or updates and republishes it (API 1.5). */
       publish: (body: PublishPageRequest) =>
         request<Entry>('POST', '/published-feed/pages', { body }),
+    },
+
+    /**
+     * Generated feeds (API 1.20): secret-address RSS of one stream each, at `/public/feeds/<key>`.
+     * `get` returns the stream's feed, creating it on first use.
+     */
+    generatedFeeds: {
+      list: () => request<GeneratedFeed[]>('GET', '/generated-feeds'),
+      get: (stream: GeneratedFeedStream) =>
+        request<GeneratedFeed>('PUT', '/generated-feeds', { body: stream }),
+      regenerate: (feedId: number) =>
+        request<GeneratedFeed>('POST', `/generated-feeds/${id(feedId)}/regenerate`),
+      remove: (feedId: number) => request<undefined>('DELETE', `/generated-feeds/${id(feedId)}`),
+      removeAll: () => request<undefined>('DELETE', '/generated-feeds'),
     },
 
     /** The user's tags with entry counts. */

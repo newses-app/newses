@@ -1,4 +1,4 @@
-import type { Entry } from '@newses/shared';
+import type { Entry, GeneratedFeedStream } from '@newses/shared';
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import type { SharedLink } from '../platform/share.ts';
@@ -10,6 +10,15 @@ export interface PublishDraft {
   text?: string | null;
   /** Close the window once published (a bookmarklet opened it). */
   closeWindow?: boolean;
+}
+
+/** What the generated feed dialog opens for. */
+export interface GeneratedFeedRequest {
+  stream: GeneratedFeedStream;
+  /** The stream's name, as the reader shows it. */
+  title: string;
+  /** The search in effect, which the address may include. */
+  q: string | null;
 }
 
 export interface ConfirmRequest {
@@ -48,6 +57,8 @@ export const useUiStore = defineStore('ui', () => {
   const shareEntry = ref<Entry | null>(null);
   /** The entry being emailed. */
   const emailEntry = ref<Entry | null>(null);
+  /** The stream whose generated feed is shown, with its name and the search in effect. */
+  const generatedFeed = ref<GeneratedFeedRequest | null>(null);
   const notice = ref<{ text: string; error: boolean } | null>(null);
   const confirmRequest = ref<ConfirmRequest | null>(null);
 
@@ -87,6 +98,7 @@ export const useUiStore = defineStore('ui', () => {
     tagPickerOpen,
     shareEntry,
     emailEntry,
+    generatedFeed,
     notice,
     confirmRequest,
     notify,

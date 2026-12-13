@@ -131,6 +131,7 @@
       "fetch_timeout": "{url} hat nicht rechtzeitig geantwortet.",
       "fetch_too_large": "{url} ist zu groß.",
       "fetch_too_many_redirects": "{url} leitet zu oft weiter.",
+      "generated_feed_credentials": "Dieser Feed erfordert eine Anmeldung und kann daher nicht als Feed für andere angezeigt werden.",
       "invalid_host": "{host} ist kein Hostname.",
       "invalid_pattern": "Ungültiges Muster „{pattern}“: {detail}",
       "label_name_taken": "Es gibt bereits ein Label namens „{name}“.",
@@ -440,6 +441,24 @@
     "subscribeBookmarklet": "In Newses abonnieren",
     "bookmarkletCode": "Code von {name}",
     "dragHint": "Zieh diesen Link in deine Lesezeichenleiste oder kopiere seinen Code in ein neues Lesezeichen."
+  },
+  "generatedFeeds": {
+    "show": "Als Feed anzeigen",
+    "title": "Feedadresse",
+    "none": "Erstelle eine RSS-Adresse für diese Artikel. Alle, die sie kennen, können ihnen ohne Anmeldung in einem Feedreader folgen. Du kannst sie jederzeit beenden.",
+    "create": "Adresse erstellen",
+    "hint": "Alle, die diese Adresse kennen, können die neuesten Artikel von hier in einem Feedreader lesen. Artikel aus Feeds, die eine Anmeldung erfordern, sind ausgenommen.",
+    "includeSearch": "Nur Artikel, die diese Suche findet:",
+    "stopped": "Feedadresse beendet",
+    "section": "Erzeugte Feeds",
+    "sectionHint": "RSS-Adressen deiner Feeds, Kategorien, Labels und besonderen Feeds, erstellt mit „Als Feed anzeigen“ im Reader. Artikel aus Feeds, die eine Anmeldung erfordern, sind ausgenommen.",
+    "empty": "Keine erzeugten Feeds.",
+    "stopAll": "Alle beenden",
+    "stopAllConfirm": "Die Adresse jedes erzeugten Feeds funktioniert nicht mehr. Dein veröffentlichter Feed behält seine Adresse.",
+    "stoppedAll": "Erzeugte Feeds beendet",
+    "openNamed": "Feed von {name} öffnen",
+    "regenerateNamed": "Adresse von {name} ändern",
+    "stopNamed": "Feed von {name} beenden"
   },
   "sharedLink": {
     "title": "Geteilte Seite",

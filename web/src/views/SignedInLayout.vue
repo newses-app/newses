@@ -8,6 +8,7 @@ import EditFeedDialog from '../components/dialogs/EditFeedDialog.vue';
 import EmailDialog from '../components/dialogs/EmailDialog.vue';
 import EntryLabelsDialog from '../components/dialogs/EntryLabelsDialog.vue';
 import FeedDebugDialog from '../components/dialogs/FeedDebugDialog.vue';
+import GeneratedFeedDialog from '../components/dialogs/GeneratedFeedDialog.vue';
 import NoteConflictDialog from '../components/dialogs/NoteConflictDialog.vue';
 import NoteDialog from '../components/dialogs/NoteDialog.vue';
 import PublishDialog from '../components/dialogs/PublishDialog.vue';
@@ -124,6 +125,7 @@ useShortcutListener((action) => {
   <TagsDialog />
   <TagPickerDialog />
   <ShareDialog />
+  <GeneratedFeedDialog />
   <EmailDialog />
   <ShortcutHelp />
   <NoteConflictDialog />

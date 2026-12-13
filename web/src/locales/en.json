@@ -131,6 +131,7 @@
       "fetch_timeout": "{url} didn't answer in time.",
       "fetch_too_large": "{url} is too large.",
       "fetch_too_many_redirects": "{url} redirects too many times.",
+      "generated_feed_credentials": "This feed needs a login, so it can't be shown as a feed others can read.",
       "invalid_host": "{host} isn't a host name.",
       "invalid_pattern": "Invalid pattern \"{pattern}\": {detail}",
       "label_name_taken": "A label named \"{name}\" already exists.",
@@ -440,6 +441,24 @@
     "subscribeBookmarklet": "Subscribe in Newses",
     "bookmarkletCode": "{name} code",
     "dragHint": "Drag this link to your bookmarks bar, or copy its code into a new bookmark."
+  },
+  "generatedFeeds": {
+    "show": "Show as feed",
+    "title": "Feed address",
+    "none": "Create an RSS address for these articles. Anyone with it can follow them in a feed reader, without signing in. You can stop it at any time.",
+    "create": "Create address",
+    "hint": "Anyone with this address can read the newest articles here in a feed reader. Articles from feeds that need a login are left out.",
+    "includeSearch": "Only articles this search finds:",
+    "stopped": "Feed address stopped",
+    "section": "Generated feeds",
+    "sectionHint": "RSS addresses of your feeds, categories, labels, and special feeds, made with Show as feed in the reader. Articles from feeds that need a login are left out.",
+    "empty": "No generated feeds.",
+    "stopAll": "Stop all",
+    "stopAllConfirm": "Every generated feed's address stops working. Your published feed keeps its address.",
+    "stoppedAll": "Generated feeds stopped",
+    "openNamed": "Open the feed of {name}",
+    "regenerateNamed": "Change the address of {name}",
+    "stopNamed": "Stop the feed of {name}"
   },
   "sharedLink": {
     "title": "Shared page",

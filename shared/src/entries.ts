@@ -3,6 +3,7 @@ import { emailAddressSchema } from './auth.ts';
 import { categorySchema, subscriptionSchema } from './feeds.ts';
 import { labelSchema } from './labels.ts';
 import {
+  GENERATED_FEED_SPECIALS,
   MAX_CONTENTS_IDS,
   MAX_EMAIL_NOTE_LENGTH,
   MAX_EMAIL_RECIPIENTS,
@@ -231,6 +232,37 @@ export type EmailEntryRequest = z.input<typeof emailEntryRequestSchema>;
 export const publishedFeedResponseSchema = z.object({ key: z.string() });
 
 /**
+ * What a generated feed (API 1.20) follows: exactly one of a subscription, a category (0 =
+ * uncategorised; includes subcategories), a label, or a special feed.
+ */
+export const generatedFeedStreamSchema = z
+  .object({
+    subscriptionId: z.number().int().optional(),
+    categoryId: z.number().int().optional(),
+    labelId: z.number().int().optional(),
+    special: z.enum(GENERATED_FEED_SPECIALS).optional(),
+  })
+  .refine(
+    (s) =>
+      [s.subscriptionId, s.categoryId, s.labelId, s.special].filter((v) => v !== undefined)
+        .length === 1,
+    { error: 'Give exactly one of subscriptionId, categoryId, labelId, special' },
+  );
+
+/**
+ * A generated feed (API 1.20): `/public/feeds/<key>` serves the stream's newest entries as RSS,
+ * leaving out those of feeds read with credentials. `title` is the subscription's, category's,
+ * or label's name; null for special feeds and Uncategorised, which clients name themselves.
+ */
+export const generatedFeedSchema = z.object({
+  id: z.number().int(),
+  key: z.string(),
+  stream: generatedFeedStreamSchema,
+  title: z.string().nullable(),
+  createdAt: z.string(),
+});
+
+/**
  * A page from outside the user's feeds to publish. Text is plain text. A missing title or text
  * is taken from the page; publishing the same address again updates and republishes it.
  */
@@ -313,6 +345,8 @@ export type EntryNoteRequest = z.infer<typeof entryNoteRequestSchema>;
 export type TagCount = z.infer<typeof tagCountSchema>;
 export type ShareResponse = z.infer<typeof shareResponseSchema>;
 export type PublishedFeedResponse = z.infer<typeof publishedFeedResponseSchema>;
+export type GeneratedFeedStream = z.infer<typeof generatedFeedStreamSchema>;
+export type GeneratedFeed = z.infer<typeof generatedFeedSchema>;
 export type PublishPageRequest = z.infer<typeof publishPageRequestSchema>;
 export type MarkReadRequest = z.infer<typeof markReadRequestSchema>;
 export type Counters = z.infer<typeof countersSchema>;

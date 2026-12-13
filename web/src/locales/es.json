@@ -131,6 +131,7 @@
       "fetch_timeout": "{url} no respondió a tiempo.",
       "fetch_too_large": "{url} es demasiado grande.",
       "fetch_too_many_redirects": "{url} redirige demasiadas veces.",
+      "generated_feed_credentials": "Esta fuente requiere usuario y contraseña, así que no puede mostrarse como una fuente que otros puedan leer.",
       "invalid_host": "{host} no es un nombre de host.",
       "invalid_pattern": "Patrón no válido \"{pattern}\": {detail}",
       "label_name_taken": "Ya existe una etiqueta llamada \"{name}\".",
@@ -440,6 +441,24 @@
     "subscribeBookmarklet": "Suscribirse en Newses",
     "bookmarkletCode": "Código de {name}",
     "dragHint": "Arrastra este enlace a la barra de marcadores o copia su código en un marcador nuevo."
+  },
+  "generatedFeeds": {
+    "show": "Mostrar como fuente",
+    "title": "Dirección de la fuente",
+    "none": "Crea una dirección RSS para estos artículos. Cualquiera que la tenga puede seguirlos en un lector de fuentes, sin iniciar sesión. Puedes detenerla cuando quieras.",
+    "create": "Crear dirección",
+    "hint": "Cualquiera con esta dirección puede leer los artículos más recientes de aquí en un lector de fuentes. Se omiten los artículos de fuentes que requieren usuario y contraseña.",
+    "includeSearch": "Solo los artículos que encuentra esta búsqueda:",
+    "stopped": "Dirección de la fuente detenida",
+    "section": "Fuentes generadas",
+    "sectionHint": "Direcciones RSS de tus fuentes, categorías, etiquetas y fuentes especiales, creadas con Mostrar como fuente en el lector. Se omiten los artículos de fuentes que requieren usuario y contraseña.",
+    "empty": "No hay fuentes generadas.",
+    "stopAll": "Detener todas",
+    "stopAllConfirm": "La dirección de cada fuente generada deja de funcionar. Tu fuente publicada conserva su dirección.",
+    "stoppedAll": "Fuentes generadas detenidas",
+    "openNamed": "Abrir la fuente de {name}",
+    "regenerateNamed": "Cambiar la dirección de {name}",
+    "stopNamed": "Detener la fuente de {name}"
   },
   "sharedLink": {
     "title": "Página compartida",

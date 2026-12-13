@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Entry, EntryState } from '@newses/shared';
+import { GENERATED_FEEDS_API_MINOR } from '@newses/shared/client';
 import {
   mdiArchiveOutline,
   mdiArchiveSearchOutline,
@@ -10,11 +11,12 @@ import {
   mdiMagnify,
   mdiPencil,
   mdiRefresh,
+  mdiRss,
   mdiSort,
   mdiViewAgendaOutline,
   mdiViewSplitVertical,
 } from '@mdi/js';
-import { useQueryClient } from '@tanstack/vue-query';
+import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -39,6 +41,8 @@ import { useSpecialFeeds } from '../composables/useSpecialFeeds.ts';
 import { useTreeEditing } from '../composables/useTreeEditing.ts';
 import type { ShortcutAction } from '../lib/shortcuts.ts';
 import { safeUrl } from '../lib/format.ts';
+import { supportsApiMinor } from '../lib/server-url.ts';
+import { generatedFeedStream } from '../lib/sharing.ts';
 import type { ListPosition } from '../lib/list-position.ts';
 import {
   adjacentStream,
@@ -282,6 +286,26 @@ const { online, whenOnline } = useOnlineOnly();
 const browseArchiveOnline = whenOnline((search?: boolean) => browseArchive(search));
 const emailArticle = whenOnline((entry: Entry) => {
   ui.emailEntry = entry;
+});
+
+const serverInfo = useQuery({
+  queryKey: ['server-info'],
+  queryFn: () => api.serverInfo(),
+  staleTime: Infinity,
+});
+/**
+ * What "Show as feed" offers a public address for: not tags, Published (which has its own),
+ * Kept, feeds read with a login, or a server without generated feeds.
+ */
+const feedStream = computed(() => {
+  const info = serverInfo.data.value;
+  if (info && !supportsApiMinor(info, GENERATED_FEEDS_API_MINOR)) return null;
+  if (subscription.value?.authLogin) return null;
+  return generatedFeedStream(stream.value);
+});
+const showAsFeed = whenOnline(() => {
+  if (feedStream.value)
+    ui.generatedFeed = { stream: feedStream.value, title: title.value, q: q.value };
 });
 
 /** Without a connection, the search covers the articles kept on this device. */
@@ -600,6 +624,14 @@ const showArticle = computed(() => panes.value.article);
         @click="browseArchiveOnline()"
       />
       <v-btn
+        v-if="feedStream"
+        :icon="mdiRss"
+        :aria-label="t('generatedFeeds.show')"
+        :title="t('generatedFeeds.show')"
+        :aria-disabled="!online"
+        @click="showAsFeed"
+      />
+      <v-btn
         v-if="subscription"
         :icon="mdiPencil"
         :aria-label="t('feeds.edit')"
@@ -649,6 +681,13 @@ const showArticle = computed(() => panes.value.article);
           :title="t('archive.browse')"
           :aria-disabled="!online"
           @click="browseArchiveOnline()"
+        />
+        <v-list-item
+          v-if="feedStream"
+          role="menuitem"
+          :title="t('generatedFeeds.show')"
+          :aria-disabled="!online"
+          @click="showAsFeed"
         />
         <v-list-item
           v-if="subscription"

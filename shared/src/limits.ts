@@ -25,6 +25,13 @@ export const MAX_TAGS_PER_ENTRY = 50;
 /** Most entries per contents request. */
 export const MAX_CONTENTS_IDS = 100;
 
+/** Entries a generated feed lists by default, and at most with `?limit=`. */
+export const GENERATED_FEED_LENGTH = 50;
+export const MAX_GENERATED_FEED_LENGTH = 200;
+
+/** Special feeds a generated feed can follow. */
+export const GENERATED_FEED_SPECIALS = ['all', 'fresh', 'starred', 'recentlyRead'] as const;
+
 /** Published pages: address, title, and text. */
 export const MAX_PAGE_URL_LENGTH = 2048;
 export const MAX_PAGE_TITLE_LENGTH = 1000;

@@ -1,6 +1,8 @@
 import {
   emailEntryRequestSchema,
   entrySchema,
+  generatedFeedSchema,
+  generatedFeedStreamSchema,
   publishedFeedResponseSchema,
   publishPageRequestSchema,
   shareResponseSchema,
@@ -15,7 +17,10 @@ import { requireAuth, requireUser } from '../auth.ts';
 
 const idParams = z.object({ id: z.coerce.number().int() });
 
-/** Share links, the published feed's key, and published pages; the public side is in `public.ts`. */
+/**
+ * Share links, the published feed's key, generated feeds, and published pages; the public side is
+ * in `public.ts`.
+ */
 export const sharingRoutes: FastifyPluginAsyncZod<{
   entries: EntryService;
   accessKeys: AccessKeyService;
@@ -68,6 +73,34 @@ export const sharingRoutes: FastifyPluginAsyncZod<{
       key: await accessKeys.regenerate(requireAuth(request).user.id, 'published'),
     }),
   );
+
+  app.get(
+    '/generated-feeds',
+    { schema: { response: { 200: z.array(generatedFeedSchema) } } },
+    async (request) => accessKeys.list(requireAuth(request).user.id),
+  );
+
+  app.put(
+    '/generated-feeds',
+    { schema: { body: generatedFeedStreamSchema, response: { 200: generatedFeedSchema } } },
+    async (request) => accessKeys.getForStream(requireAuth(request).user.id, request.body),
+  );
+
+  app.post(
+    '/generated-feeds/:id/regenerate',
+    { schema: { params: idParams, response: { 200: generatedFeedSchema } } },
+    async (request) => accessKeys.regenerateFeed(requireAuth(request).user.id, request.params.id),
+  );
+
+  app.delete('/generated-feeds/:id', { schema: { params: idParams } }, async (request, reply) => {
+    await accessKeys.removeFeed(requireAuth(request).user.id, request.params.id);
+    return reply.code(204).send();
+  });
+
+  app.delete('/generated-feeds', async (request, reply) => {
+    await accessKeys.removeAllFeeds(requireAuth(request).user.id);
+    return reply.code(204).send();
+  });
 
   app.post(
     '/published-feed/pages',

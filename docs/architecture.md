@@ -144,6 +144,7 @@ Native build (`build:native`, `web/dist-native`), bundled by the desktop and mob
 - Against a server before API 1.4 the feed dialog leaves out Pause updates, Hide from All articles, and the check interval.
 - Against a server before API 1.18 the Sort menus and preference leave out By score.
 - Against a server before API 1.19 the feed tree leaves out Kept.
+- Against a server before API 1.20 the reader leaves out Show as feed and Settings → Sharing leaves out Generated feeds.
 - Server-relative URLs in entry content (proxied images, links) are made absolute against the server; public page links use the server's origin.
 - The counters stream is read with `fetch`, which can send the token; 204 or an error falls back to polling, and an ended stream reconnects after 5 s.
 - OPML export saves through the bridge. Links to other origins open in the system browser and never navigate the app.
@@ -513,11 +514,13 @@ Push:
 ### Public pages
 
 - `/public/share/<uuid>`: a shared entry as a server-rendered HTML page. `user_entries.share_id` is a random UUID set when the user shares the entry and cleared when they revoke it. The page's text is in the viewer's `Accept-Language`, else its owner's `language`, else English, with `Vary: Accept-Language`; the not-found page skips the owner.
-- `/public/feeds/<key>`: RSS 2.0 of the user's 50 newest published entries, with content. The key is 32 random bytes (base64url) in `access_keys`, stored as is so the address can be shown again; regenerating replaces it. Its title and description, like the OPML export's title, are in the owner's `language`. It sets no `<language>`, which would claim one for the articles.
-- `/public.php?op=rss&id=-2&key=<key>` and `/public.php?op=share&key=<uuid>`, TTRSS's addresses for the same pages, redirect (301) to them; other `public.php` requests answer 404.
+- `/public/feeds/<key>`: RSS 2.0, with content, of what the key opens. Keys are 32 random bytes (base64url) in `access_keys`, stored as is so the address can be shown again; regenerating replaces one. Titles and descriptions, like the OPML export's title, are in the owner's `language`. Feeds set no `<language>`, which would claim one for the articles.
+  - A `published` key, one per user: the user's 50 newest published entries.
+  - A `stream` key (API 1.20), one per user and stream, created when the user asks for the stream's address: a generated feed of one subscription, category (subcategories included, or Uncategorised), label, or All, Fresh, Starred, or Recently read, newest first, titled with the stream's name. Tags, Published, and Kept have none. `q` (the search syntax, in the owner's time zone), `view=unread`, and `limit` (default 50, at most 200) narrow it. Entries of feed sources with credentials are left out, and subscriptions with credentials get no key. Deleting the subscription, category, or label deletes its key. Reading it marks nothing read.
+- `/public.php?op=rss&key=<key>` and `/public.php?op=share&key=<uuid>`, TTRSS's addresses for the same pages, redirect (301) to them, the key alone choosing the feed; TTRSS's `q`, `view-mode=unread`, and `limit` carry over. Other `public.php` requests answer 404.
 - The share and feed pages answer 404 for unknown ids. Pages send their own CSP (no scripts, frames only from the sanitiser's video hosts), `Referrer-Policy: no-referrer`, and `X-Robots-Tag: noindex`.
 - Images go through the image proxy when the owner has it on. Feed URLs are absolute, from `PUBLIC_URL`, else the request's origin.
-- The feed carries a weak ETag over its items and answers `If-None-Match` with 304.
+- Feeds carry a weak ETag over their items and answer `If-None-Match` with 304.
 
 ### TTRSS-compatible API
 

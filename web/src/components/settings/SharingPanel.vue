@@ -1,6 +1,14 @@
 <script setup lang="ts">
-import type { Entry } from '@newses/shared';
-import { mdiBookmarkOutline, mdiLinkOff, mdiOpenInNew, mdiPlus, mdiRefresh } from '@mdi/js';
+import type { Entry, GeneratedFeed } from '@newses/shared';
+import {
+  mdiBookmarkOutline,
+  mdiContentCopy,
+  mdiLinkOff,
+  mdiOpenInNew,
+  mdiPlus,
+  mdiRefresh,
+} from '@mdi/js';
+import { GENERATED_FEEDS_API_MINOR } from '@newses/shared/client';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -8,7 +16,13 @@ import { api } from '../../api.ts';
 import { useErrorText } from '../../composables/useErrorText.ts';
 import { SHARES_KEY, useEntryActions } from '../../composables/useEntries.ts';
 import { bookmarklets } from '../../lib/intents.ts';
-import { publishedFeedUrl, shareUrl } from '../../lib/sharing.ts';
+import {
+  GENERATED_FEEDS_KEY,
+  generatedFeedUrl,
+  publishedFeedUrl,
+  shareUrl,
+} from '../../lib/sharing.ts';
+import { supportsApiMinor } from '../../lib/server-url.ts';
 import { serverOrigin } from '../../platform/index.ts';
 import { useUiStore } from '../../stores/ui.ts';
 import CopyField from '../sharing/CopyField.vue';
@@ -22,6 +36,21 @@ const queryClient = useQueryClient();
 const actions = useEntryActions();
 const feed = useQuery({ queryKey: PUBLISHED_FEED_KEY, queryFn: () => api.publishedFeed.get() });
 const shares = useQuery({ queryKey: SHARES_KEY, queryFn: () => api.shares() });
+const serverInfo = useQuery({
+  queryKey: ['server-info'],
+  queryFn: () => api.serverInfo(),
+  staleTime: Infinity,
+});
+/** Servers before generated feeds have none to list. */
+const generatedSupported = computed(() => {
+  const info = serverInfo.data.value;
+  return !!info && supportsApiMinor(info, GENERATED_FEEDS_API_MINOR);
+});
+const generated = useQuery({
+  queryKey: GENERATED_FEEDS_KEY,
+  queryFn: () => api.generatedFeeds.list(),
+  enabled: generatedSupported,
+});
 const feedUrl = computed(() => (feed.data.value ? publishedFeedUrl(feed.data.value.key) : ''));
 const busy = ref(false);
 const marks = computed(() => {
@@ -57,6 +86,67 @@ async function regenerate() {
 }
 
 const revoke = (entry: Entry) => run(() => actions.unshare(entry), t('sharing.revoked'));
+
+/** A generated feed's stream as the reader names it. */
+function feedName(feed: GeneratedFeed): string {
+  if (feed.title) return feed.title;
+  if (feed.stream.categoryId === 0) return t('tree.uncategorised');
+  switch (feed.stream.special) {
+    case 'fresh':
+      return t('special.fresh');
+    case 'starred':
+      return t('special.starred');
+    case 'recentlyRead':
+      return t('special.read');
+    default:
+      return t('special.all');
+  }
+}
+
+async function copyFeed(feed: GeneratedFeed) {
+  try {
+    await navigator.clipboard.writeText(generatedFeedUrl(feed.key));
+    ui.notify(t('sharing.copied'));
+  } catch {
+    ui.notify(t('sharing.copyFailed'), true);
+  }
+}
+
+async function regenerateFeed(feed: GeneratedFeed) {
+  const confirmed = await ui.confirm(
+    t('sharing.regenerate'),
+    t('sharing.regenerateConfirm'),
+    t('sharing.regenerate'),
+  );
+  if (confirmed)
+    await run(async () => {
+      const next = await api.generatedFeeds.regenerate(feed.id);
+      queryClient.setQueryData<GeneratedFeed[]>(GENERATED_FEEDS_KEY, (list = []) =>
+        list.map((f) => (f.id === next.id ? next : f)),
+      );
+    }, t('sharing.regenerated'));
+}
+
+const stopFeed = (feed: GeneratedFeed) =>
+  run(async () => {
+    await api.generatedFeeds.remove(feed.id);
+    queryClient.setQueryData<GeneratedFeed[]>(GENERATED_FEEDS_KEY, (list = []) =>
+      list.filter((f) => f.id !== feed.id),
+    );
+  }, t('generatedFeeds.stopped'));
+
+async function stopAllFeeds() {
+  const confirmed = await ui.confirm(
+    t('generatedFeeds.stopAll'),
+    t('generatedFeeds.stopAllConfirm'),
+    t('generatedFeeds.stopAll'),
+  );
+  if (confirmed)
+    await run(async () => {
+      await api.generatedFeeds.removeAll();
+      queryClient.setQueryData<GeneratedFeed[]>(GENERATED_FEEDS_KEY, []);
+    }, t('generatedFeeds.stoppedAll'));
+}
 </script>
 
 <template>
@@ -74,6 +164,56 @@ const revoke = (entry: Entry) => run(() => actions.unshare(entry), t('sharing.re
     >
       {{ t('sharing.regenerate') }}
     </v-btn>
+  </section>
+  <section v-if="generatedSupported" class="mb-8">
+    <h2 class="text-title-large mb-2">{{ t('generatedFeeds.section') }}</h2>
+    <p class="text-body-medium mb-4">{{ t('generatedFeeds.sectionHint') }}</p>
+    <v-skeleton-loader v-if="generated.isPending.value" type="text" />
+    <p v-else-if="!generated.data.value?.length" class="text-body-medium text-medium-emphasis">
+      {{ t('generatedFeeds.empty') }}
+    </p>
+    <template v-else>
+      <v-list density="compact">
+        <v-list-item v-for="item in generated.data.value" :key="item.id">
+          <template #title
+            ><bdi>{{ feedName(item) }}</bdi></template
+          >
+          <template #append>
+            <v-btn
+              :icon="mdiContentCopy"
+              size="small"
+              :aria-label="t('sharing.copyNamed', { name: feedName(item) })"
+              @click="copyFeed(item)"
+            />
+            <v-btn
+              :icon="mdiOpenInNew"
+              size="small"
+              :href="generatedFeedUrl(item.key)"
+              target="_blank"
+              rel="noopener noreferrer"
+              :aria-label="t('generatedFeeds.openNamed', { name: feedName(item) })"
+            />
+            <v-btn
+              :icon="mdiRefresh"
+              size="small"
+              :disabled="busy"
+              :aria-label="t('generatedFeeds.regenerateNamed', { name: feedName(item) })"
+              @click="regenerateFeed(item)"
+            />
+            <v-btn
+              :icon="mdiLinkOff"
+              size="small"
+              :disabled="busy"
+              :aria-label="t('generatedFeeds.stopNamed', { name: feedName(item) })"
+              @click="stopFeed(item)"
+            />
+          </template>
+        </v-list-item>
+      </v-list>
+      <v-btn class="mt-2" variant="tonal" color="error" :disabled="busy" @click="stopAllFeeds">
+        {{ t('generatedFeeds.stopAll') }}
+      </v-btn>
+    </template>
   </section>
   <section class="mb-8">
     <h2 class="text-title-large mb-2">{{ t('sharing.publishPage') }}</h2>

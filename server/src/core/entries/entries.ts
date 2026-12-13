@@ -57,6 +57,8 @@ export interface ListOptions {
   sortedFrom?: Date | undefined;
   /** Only entries sorted before this time. */
   sortedBefore?: Date | undefined;
+  /** Leave out entries of feeds read with credentials, for lists anyone with a link can read. */
+  withoutCredentialed?: boolean | undefined;
 }
 
 export interface EntryFlags {
@@ -238,6 +240,10 @@ function filters(options: Pick<ListOptions, 'flags' | 'sortedFrom' | 'sortedBefo
   return sql.join(parts);
 }
 
+/** `e` is not of a feed read with credentials; the search CTEs join `entries e` but not `fs`. */
+const NOT_CREDENTIALED = sql` AND NOT EXISTS (
+  SELECT 1 FROM feed_sources cfs WHERE cfs.id = e.feed_source_id AND cfs.auth_login IS NOT NULL)`;
+
 const STATE_FLAGS = ['unread', 'starred', 'published', 'score'] as const;
 type StateFlag = (typeof STATE_FLAGS)[number];
 
@@ -285,7 +291,9 @@ export class EntryService {
     const view = cursor?.v ?? (await this.#resolveView(stream, options.view));
     const where = sql`${stream}${view === 'unread' ? sql` AND ue.unread` : sql``}${
       options.sinceId === undefined ? sql`` : sql` AND ue.id > ${options.sinceId}`
-    }${filters(options)}${search?.where ?? sql``}`;
+    }${filters(options)}${options.withoutCredentialed ? NOT_CREDENTIALED : sql``}${
+      search?.where ?? sql``
+    }`;
     const selective = query !== null && (await this.#isSelective(query));
     const spec = orderSpec(order === 'relevance' ? 'newest' : order, options.stream);
     // The user's matches (by entry text or note), for selective searches. Materialised, so no

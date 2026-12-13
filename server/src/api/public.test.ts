@@ -247,17 +247,229 @@ describe('published feed', () => {
   });
 });
 
+describe('generated feeds', () => {
+  const items = (body: string) => body.match(/<item>/g)?.length ?? 0;
+
+  async function generate(payload: object, headers = alice.headers) {
+    return app.inject({ method: 'PUT', url: '/api/v1/generated-feeds', headers, payload });
+  }
+
+  async function keyOf(payload: object) {
+    const res = await generate(payload);
+    expect(res.statusCode).toBe(200);
+    return res.json<{ id: number; key: string; title: string | null }>();
+  }
+
+  it('serves a stream as RSS at its own secret URL, until stopped or regenerated', async () => {
+    alice = { ...alice, ...(await reSignIn('alice')) };
+    const subscriptions = await app.inject({
+      url: '/api/v1/subscriptions',
+      headers: alice.headers,
+    });
+    const food = subscriptions
+      .json<{ id: number; title: string }[]>()
+      .find((s) => s.title === 'Food');
+    if (!food) throw new Error('No Food subscription');
+
+    const feed = await keyOf({ subscriptionId: food.id });
+    expect(feed.key).toMatch(/^[\w-]{43}$/);
+    expect(feed.title).toBe('Food');
+    expect(await keyOf({ subscriptionId: food.id })).toEqual(feed);
+
+    const page = await app.inject({ url: `/public/feeds/${feed.key}` });
+    expect(page.statusCode).toBe(200);
+    expect(page.headers['content-type']).toBe('application/rss+xml; charset=utf-8');
+    expect(page.headers['x-robots-tag']).toBe('noindex');
+    expect(page.body).toContain('<title>Food</title>');
+    expect(page.body).toContain('Food, from Newses');
+    expect(items(page.body)).toBe(2);
+    expect(page.body).toContain('<p>Crispy</p>');
+    const etag = String(page.headers.etag);
+    const unchanged = await app.inject({
+      url: `/public/feeds/${feed.key}`,
+      headers: { 'if-none-match': etag },
+    });
+    expect(unchanged.statusCode).toBe(304);
+
+    expect(items((await app.inject({ url: `/public/feeds/${feed.key}?limit=1` })).body)).toBe(1);
+    const soupOnly = await app.inject({ url: `/public/feeds/${feed.key}?q=soup` });
+    expect(items(soupOnly.body)).toBe(1);
+    expect(soupOnly.body).toContain('Soup');
+    expect((await app.inject({ url: `/public/feeds/${feed.key}?limit=500` })).statusCode).toBe(400);
+
+    await app.inject({
+      method: 'PATCH',
+      url: `/api/v1/entries/${String(fish)}`,
+      headers: alice.headers,
+      payload: { unread: false },
+    });
+    const unread = await app.inject({ url: `/public/feeds/${feed.key}?view=unread` });
+    expect(items(unread.body)).toBe(1);
+    expect(unread.body).not.toContain('Crispy');
+    // Reading the feed marks nothing read.
+    const after = await app.inject({
+      url: `/api/v1/entries/${String(soup)}`,
+      headers: alice.headers,
+    });
+    expect(after.json<{ unread: boolean }>().unread).toBe(true);
+
+    const all = await keyOf({ special: 'all' });
+    expect(all.title).toBeNull();
+    expect((await app.inject({ url: `/public/feeds/${all.key}` })).body).toContain(
+      '<title>All articles</title>',
+    );
+    const uncategorised = await keyOf({ categoryId: 0 });
+    const uncategorisedFeed = await app.inject({ url: `/public/feeds/${uncategorised.key}` });
+    expect(uncategorisedFeed.body).toContain('<title>Uncategorised</title>');
+    expect(items(uncategorisedFeed.body)).toBe(2);
+
+    const list = await app.inject({ url: '/api/v1/generated-feeds', headers: alice.headers });
+    expect(list.json<{ id: number; stream: object }[]>()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: feed.id, stream: { subscriptionId: food.id } }),
+        expect.objectContaining({ id: all.id, stream: { special: 'all' } }),
+        expect.objectContaining({ id: uncategorised.id, stream: { categoryId: 0 } }),
+      ]),
+    );
+
+    const regenerated = await app.inject({
+      method: 'POST',
+      url: `/api/v1/generated-feeds/${String(feed.id)}/regenerate`,
+      headers: alice.headers,
+    });
+    const next = regenerated.json<{ id: number; key: string }>();
+    expect(next.id).toBe(feed.id);
+    expect(next.key).not.toBe(feed.key);
+    expect((await app.inject({ url: `/public/feeds/${feed.key}` })).statusCode).toBe(404);
+    expect((await app.inject({ url: `/public/feeds/${next.key}` })).statusCode).toBe(200);
+
+    await services.users.update(alice.id, { disabled: true });
+    expect((await app.inject({ url: `/public/feeds/${next.key}` })).statusCode).toBe(404);
+    await services.users.update(alice.id, { disabled: false });
+    alice = { ...alice, ...(await reSignIn('alice')) };
+
+    const removed = await app.inject({
+      method: 'DELETE',
+      url: `/api/v1/generated-feeds/${String(feed.id)}`,
+      headers: alice.headers,
+    });
+    expect(removed.statusCode).toBe(204);
+    expect((await app.inject({ url: `/public/feeds/${next.key}` })).statusCode).toBe(404);
+    expect((await app.inject({ url: `/public/feeds/${all.key}` })).statusCode).toBe(200);
+
+    const published = await app.inject({ url: '/api/v1/published-feed', headers: alice.headers });
+    const publishedKey = published.json<{ key: string }>().key;
+    const stopAll = await app.inject({
+      method: 'DELETE',
+      url: '/api/v1/generated-feeds',
+      headers: alice.headers,
+    });
+    expect(stopAll.statusCode).toBe(204);
+    expect((await app.inject({ url: `/public/feeds/${all.key}` })).statusCode).toBe(404);
+    expect((await app.inject({ url: `/public/feeds/${publishedKey}` })).statusCode).toBe(200);
+    expect(
+      (await app.inject({ url: '/api/v1/generated-feeds', headers: alice.headers })).json(),
+    ).toEqual([]);
+  });
+
+  it('follows categories and labels until they are deleted', async () => {
+    const category = await app.inject({
+      method: 'POST',
+      url: '/api/v1/categories',
+      headers: alice.headers,
+      payload: { title: 'Meals' },
+    });
+    const categoryId = category.json<{ id: number }>().id;
+    const meals = await keyOf({ categoryId });
+    expect(meals.title).toBe('Meals');
+    expect((await app.inject({ url: `/public/feeds/${meals.key}` })).body).toContain(
+      '<title>Meals</title>',
+    );
+    const label = await app.inject({
+      method: 'POST',
+      url: '/api/v1/labels',
+      headers: alice.headers,
+      payload: { caption: 'Tasty', fgColor: '#000000', bgColor: '#ffffff' },
+    });
+    const labelId = label.json<{ id: number }>().id;
+    const tasty = await keyOf({ labelId });
+    expect(tasty.title).toBe('Tasty');
+
+    await app.inject({
+      method: 'DELETE',
+      url: `/api/v1/categories/${String(categoryId)}`,
+      headers: alice.headers,
+    });
+    await app.inject({
+      method: 'DELETE',
+      url: `/api/v1/labels/${String(labelId)}`,
+      headers: alice.headers,
+    });
+    expect((await app.inject({ url: `/public/feeds/${meals.key}` })).statusCode).toBe(404);
+    expect((await app.inject({ url: `/public/feeds/${tasty.key}` })).statusCode).toBe(404);
+  });
+
+  it('leaves out feeds read with a login, and refuses streams it cannot follow', async () => {
+    fetcher.set('https://secret.example/rss', {
+      body: rss('Secret', 'https://secret.example/', [
+        { guid: 's1', title: 'Hidden plans', description: 'Private', pubDate: daysAgo(1) },
+      ]),
+    });
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/subscriptions',
+      headers: alice.headers,
+      payload: { url: 'https://secret.example/rss' },
+    });
+    await database.pool.query(
+      `UPDATE feed_sources SET auth_login = 'me' WHERE url = 'https://secret.example/rss'`,
+    );
+    const subscriptions = await app.inject({
+      url: '/api/v1/subscriptions',
+      headers: alice.headers,
+    });
+    const secret = subscriptions
+      .json<{ id: number; title: string }[]>()
+      .find((s) => s.title === 'Secret');
+    if (!secret) throw new Error('No Secret subscription');
+
+    const all = await keyOf({ special: 'all' });
+    const allFeed = await app.inject({ url: `/public/feeds/${all.key}` });
+    expect(allFeed.body).toContain('Soup');
+    expect(allFeed.body).not.toContain('Hidden plans');
+    expect((await app.inject({ url: `/public/feeds/${all.key}?q=hidden` })).body).not.toContain(
+      '<item>',
+    );
+
+    const refused = await generate({ subscriptionId: secret.id });
+    expect(refused.statusCode).toBe(400);
+    expect(refused.json()).toMatchObject({
+      error: 'invalid_input',
+      reason: 'generated_feed_credentials',
+    });
+    expect((await generate({ subscriptionId: secret.id }, bob.headers)).statusCode).toBe(404);
+    for (const payload of [{}, { tag: 'food' }, { special: 'kept' }, { special: 'published' }])
+      expect((await generate(payload)).statusCode).toBe(400);
+    expect((await generate({ special: 'all', labelId: 1 })).statusCode).toBe(400);
+  });
+});
+
 describe('legacy TTRSS public URLs', () => {
-  it('redirect the published feed and share links to their pages here', async () => {
+  it('redirect the published feed, generated feeds, and share links to their pages here', async () => {
     const feed = await app.inject({ url: '/public.php?op=rss&id=-2&key=abc_D-1&view-mode=all' });
     expect(feed.statusCode).toBe(301);
     expect(feed.headers.location).toBe('/public/feeds/abc_D-1');
+    const generated = await app.inject({
+      url: '/public.php?op=rss&id=12&is_cat=0&key=abc&q=soup&view-mode=unread&limit=500',
+    });
+    expect(generated.statusCode).toBe(301);
+    expect(generated.headers.location).toBe('/public/feeds/abc?q=soup&view=unread&limit=200');
     const uuid = '0F8FAD5B-D9CB-469F-A165-70867728950E';
     const share = await app.inject({ url: `/public.php?op=share&key=${uuid}` });
     expect(share.statusCode).toBe(301);
     expect(share.headers.location).toBe(`/public/share/${uuid.toLowerCase()}`);
     for (const url of [
-      '/public.php?op=rss&id=12&key=abc',
+      '/public.php?op=rss&id=12',
       '/public.php?op=share&key=not-a-uuid',
       '/public.php?op=login',
       '/public.php',

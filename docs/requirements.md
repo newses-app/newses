@@ -26,6 +26,7 @@
 | Plugins | Extensibility | Operators add plugins on Docker and AWS; admins enable them and approve the hosts they reach, and users set their own, in the web, desktop, and Android apps; a failing plugin never fails a fetch, a request, or a digest, and is disabled with an alert; authors build on a published API with a guide and a template; the project's own plugins call a webhook when a user's published feed changes and summarise digests with an LLM; on Docker and AWS |
 | Reading order | TTRSS parity | Family members sort headlines by score, and by title in one order online and offline with accented titles beside their letters, in the web, desktop, and Android apps; on Docker and AWS |
 | Kept | TTRSS parity | Family members read the articles they kept from feeds they left under Kept in the web, desktop, and Android apps, and as Archived articles in TTRSS clients; on Docker and AWS |
+| Generated feeds | Sharing | Family members turn any feed, category, label, or special feed into a secret-address RSS feed from the web, desktop, and Android apps, and stop it; TTRSS generated-feed addresses keep working after import; on Docker and AWS |
 | Later | Backlog | Not scheduled |
 
 ## Features
@@ -46,7 +47,7 @@
 | Per-feed options | Per-feed Options | Pause updates: the feed is no longer checked for the user, who still gets what others' checks bring. Hide from All articles: left out of All articles and Fresh, their counts, catch-up, and search, also through the TTRSS and Google Reader APIs. The feed's settings show how often it is checked, why, and when next; a changed interval applies at once |
 | Rate-limit slowdown | Per-feed Options | A feed answering HTTP 429 is checked less often, and back to normal after a run of successful checks; admins set a minimum interval per site on the Operations page |
 | Feed debugger | Missing requirements | Dry-run fetch shows raw response, parsed entries, and filter matches |
-| Generated feeds | Later | Secret-key RSS feed for any feed, category, or label |
+| Generated feeds | Generated feeds | Secret-address RSS feed of any feed, category, or label, or All, Fresh, Starred, or Recently read; one address per stream, changed or stopped on its own or all at once; a search, unread only, and a length chosen in the address; entries of feeds with credentials left out; TTRSS generated-feed addresses import and keep working |
 | WebSub | Later | Push subscriptions for hubs advertised by feeds |
 
 ### Reading

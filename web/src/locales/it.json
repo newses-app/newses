@@ -131,6 +131,7 @@
       "fetch_timeout": "{url} non ha risposto in tempo.",
       "fetch_too_large": "{url} è troppo grande.",
       "fetch_too_many_redirects": "{url} reindirizza troppe volte.",
+      "generated_feed_credentials": "Questo feed richiede nome utente e password, quindi non può diventare un feed leggibile da altri.",
       "invalid_host": "{host} non è un nome host.",
       "invalid_pattern": "Pattern \"{pattern}\" non valido: {detail}",
       "label_name_taken": "Esiste già un'etichetta \"{name}\".",
@@ -440,6 +441,24 @@
     "subscribeBookmarklet": "Iscriviti in Newses",
     "bookmarkletCode": "Codice di {name}",
     "dragHint": "Trascina questo link nella barra dei segnalibri, o copia il suo codice in un nuovo segnalibro."
+  },
+  "generatedFeeds": {
+    "show": "Mostra come feed",
+    "title": "Indirizzo del feed",
+    "none": "Crea un indirizzo RSS per questi articoli. Chiunque lo abbia può seguirli in un lettore di feed, senza accedere. Puoi interromperlo in qualsiasi momento.",
+    "create": "Crea indirizzo",
+    "hint": "Chiunque abbia questo indirizzo può leggere gli articoli più recenti di qui in un lettore di feed. Gli articoli dei feed che richiedono nome utente e password sono esclusi.",
+    "includeSearch": "Solo gli articoli trovati da questa ricerca:",
+    "stopped": "Indirizzo del feed interrotto",
+    "section": "Feed generati",
+    "sectionHint": "Indirizzi RSS dei tuoi feed, categorie, etichette e feed speciali, creati con Mostra come feed nel lettore. Gli articoli dei feed che richiedono nome utente e password sono esclusi.",
+    "empty": "Nessun feed generato.",
+    "stopAll": "Interrompi tutti",
+    "stopAllConfirm": "L'indirizzo di ogni feed generato smette di funzionare. Il tuo feed pubblicato mantiene il suo indirizzo.",
+    "stoppedAll": "Feed generati interrotti",
+    "openNamed": "Apri il feed di {name}",
+    "regenerateNamed": "Cambia l'indirizzo di {name}",
+    "stopNamed": "Interrompi il feed di {name}"
   },
   "sharedLink": {
     "title": "Pagina condivisa",

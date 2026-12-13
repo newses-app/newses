@@ -55,7 +55,10 @@ const SOURCE_ROWS = `
   INSERT INTO ttrss_tags (tag_name, owner_uid, post_int_id)
     SELECT 't' || g, 2, 2 FROM generate_series(1, 55) g;
   INSERT INTO ttrss_access_keys (access_key, feed_id, is_cat, owner_uid) VALUES
-    ('k-published_1', '-2', false, 2), ('other', '5', false, 2), ('cat', '3', true, 2);`;
+    ('k-published_1', '-2', false, 2), ('other', '5', false, 2), ('cat', '3', true, 2),
+    ('k-feed', '1', false, 2), ('k-label', '-1028', false, 2), ('k-fresh', '-3', false, 2),
+    ('k-uncategorised', '0', true, 2), ('bad key!', '-4', false, 2),
+    ('k-special-category', '-1', true, 2), ('k-plugin', '-129', false, 2);`;
 
 async function run() {
   const source = await TtrssSource.open(sourceDb.url);
@@ -152,7 +155,7 @@ describe('TTRSS labels, tags, notes, and sharing import', () => {
     ]);
   });
 
-  it('imports notes, share links, and the published feed key', async () => {
+  it('imports notes, share links, and the published and generated feeds keys', async () => {
     const report = await run();
     const byTitle = await entriesByTitle();
     expect(byTitle.get('E1')).toMatchObject({ note: 'remember', shareId: SHARE });
@@ -164,10 +167,46 @@ describe('TTRSS labels, tags, notes, and sharing import', () => {
         ['share links', 'given a new link; the old one stops working'],
       ]),
     );
+    const [red] = await db.select().from(labels).where(eq(labels.caption, 'Red'));
+    const [feed] = await db
+      .select({ id: importMap.targetId })
+      .from(importMap)
+      .where(eq(importMap.sourceTable, 'ttrss_feeds'));
+    const keys = await db
+      .select({
+        key: accessKeys.key,
+        purpose: accessKeys.purpose,
+        subscriptionId: accessKeys.subscriptionId,
+        labelId: accessKeys.labelId,
+        special: accessKeys.special,
+      })
+      .from(accessKeys);
+    const none = { subscriptionId: null, labelId: null, special: null };
+    expect(keys).toEqual(
+      expect.arrayContaining([
+        { key: 'k-published_1', purpose: 'published', ...none },
+        { key: 'k-feed', purpose: 'stream', ...none, subscriptionId: feed?.id },
+        { key: 'k-label', purpose: 'stream', ...none, labelId: red?.id },
+        { key: 'k-fresh', purpose: 'stream', ...none, special: 'fresh' },
+        { key: 'k-uncategorised', purpose: 'stream', ...none, special: 'uncategorized' },
+      ]),
+    );
+    expect(keys).toHaveLength(5);
+    expect(report.tally('pat', 'access keys')).toEqual({ source: 10, imported: 5 });
     expect(
-      await db.select({ key: accessKeys.key, purpose: accessKeys.purpose }).from(accessKeys),
-    ).toEqual([{ key: 'k-published_1', purpose: 'published' }]);
-    expect(report.tally('pat', 'access keys')).toEqual({ source: 3, imported: 1 });
+      report
+        .skipped('pat')
+        .filter((s) => s.item === 'access keys')
+        .map((s) => s.reason),
+    ).toEqual(
+      expect.arrayContaining([
+        'the feed of generated feed of 5 was not imported',
+        'the category of generated feed of category 3 was not imported',
+        'the key of generated feed of -4 has characters not allowed here',
+        'generated feed of category -1 is not supported',
+        'generated feed of -129 is not supported',
+      ]),
+    );
   });
 
   it('re-runs to the same links, applying removals made in TTRSS', async () => {

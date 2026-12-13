@@ -1,10 +1,14 @@
 import { createHash } from 'node:crypto';
-import { MAX_NOTE_LENGTH } from '@newses/shared';
+import { type GeneratedFeedStream, MAX_NOTE_LENGTH } from '@newses/shared';
 import { sql } from 'drizzle-orm';
+import { importGeneratedFeedKey } from '../../core/entries/access-keys.ts';
 import { accessKeys } from '../../db/schema.ts';
-import type { ImportStep } from '../importer.ts';
+import type { ImportContext, ImportStep } from '../importer.ts';
 import { importedUsers } from './common.ts';
+import { CATEGORIES } from './categories.ts';
 import { USER_ENTRIES } from './entries.ts';
+import { FEEDS } from './feeds.ts';
+import { LABELS } from './labels.ts';
 
 /** A UUID derived from `seed`, so a replaced share link stays the same across re-runs. */
 export function stableUuid(seed: string): string {
@@ -14,10 +18,42 @@ export function stableUuid(seed: string): string {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** Published-feed keys usable in `/public/feeds/<key>` as they are. */
+/** Keys usable in `/public/feeds/<key>` as they are. */
 const KEY = /^[A-Za-z0-9_-]{1,100}$/;
-/** TTRSS's Published feed, the only one whose access key is imported. */
-const PUBLISHED_FEED = '-2';
+/** TTRSS's Published feed, whose key is the published feed's here. */
+const PUBLISHED_FEED = -2;
+/** TTRSS's special feeds a generated feed can follow here. */
+const SPECIALS: Record<number, GeneratedFeedStream['special']> = {
+  [-1]: 'starred',
+  [-3]: 'fresh',
+  [-4]: 'all',
+  [-6]: 'recentlyRead',
+};
+/** TTRSS's feed id of label `n` is `LABEL_BASE - n`. */
+const LABEL_BASE = -1025;
+
+/** What a TTRSS access key's feed is: TTRSS's id of a feed, category, or label, or a special. */
+type KeyTarget =
+  | { kind: 'published' }
+  | { kind: 'feed'; id: number }
+  | { kind: 'category'; id: number }
+  | { kind: 'label'; id: number }
+  | { kind: 'stream'; stream: GeneratedFeedStream }
+  | null;
+
+export function keyTarget(feedId: string, isCat: boolean): KeyTarget {
+  if (!/^-?\d+$/.test(feedId)) return null;
+  const id = Number(feedId);
+  if (isCat) {
+    if (id === 0) return { kind: 'stream', stream: { categoryId: 0 } };
+    return id > 0 ? { kind: 'category', id } : null;
+  }
+  if (id > 0) return { kind: 'feed', id };
+  if (id === PUBLISHED_FEED) return { kind: 'published' };
+  if (id <= LABEL_BASE) return { kind: 'label', id: LABEL_BASE - id };
+  const special = SPECIALS[id];
+  return special ? { kind: 'stream', stream: { special } } : null;
+}
 
 interface SourceNoteRow {
   id: number;
@@ -116,27 +152,61 @@ export const sharingStep: ImportStep = {
       );
       report.count(login, 'access keys', { source: keys.length });
       let publishedKey: string | null = null;
-      for (const key of keys) {
-        if (key.feed_id !== PUBLISHED_FEED || key.is_cat) {
-          report.skip(
-            login,
-            'access keys',
-            key.id,
-            `generated feed ${key.is_cat ? 'of category' : ''}${key.feed_id} is not supported`,
-          );
+      const targets = keys.map((key) => keyTarget(key.feed_id, key.is_cat));
+      const sourceIds = (kind: 'feed' | 'category' | 'label') =>
+        targets.flatMap((t) => (t?.kind === kind ? [t.id] : []));
+      const [subscriptionIds, categoryIds, labelIds] = await Promise.all([
+        map.targets(FEEDS, sourceIds('feed')),
+        map.targets(CATEGORIES, sourceIds('category')),
+        map.targets(LABELS, sourceIds('label')),
+      ]);
+      const credentialed = await credentialedSubscriptions(context, [...subscriptionIds.values()]);
+      const feeds: { id: number; stream: GeneratedFeedStream; key: string }[] = [];
+      for (const [index, key] of keys.entries()) {
+        const target = targets[index] ?? null;
+        const skip = (reason: string) => {
+          report.skip(login, 'access keys', key.id, reason);
+        };
+        const what = `generated feed of ${key.is_cat ? 'category ' : ''}${key.feed_id}`;
+        if (!target) {
+          skip(`${what} is not supported`);
           continue;
         }
         if (!KEY.test(key.access_key)) {
-          report.skip(
-            login,
-            'access keys',
-            key.id,
-            'the published feed key has characters not allowed here; a new address is made on first use',
+          skip(
+            target.kind === 'published'
+              ? 'the published feed key has characters not allowed here; a new address is made on first use'
+              : `the key of ${what} has characters not allowed here`,
           );
           continue;
         }
-        publishedKey = key.access_key;
-        report.count(login, 'access keys', { imported: 1 });
+        if (target.kind === 'published') {
+          publishedKey = key.access_key;
+          report.count(login, 'access keys', { imported: 1 });
+          continue;
+        }
+        let stream: GeneratedFeedStream;
+        if (target.kind === 'stream') stream = target.stream;
+        else {
+          const mapped = { feed: subscriptionIds, category: categoryIds, label: labelIds }[
+            target.kind
+          ].get(target.id);
+          if (mapped === undefined) {
+            skip(`the ${target.kind} of ${what} was not imported`);
+            continue;
+          }
+          if (target.kind === 'feed' && credentialed.has(mapped)) {
+            skip(`${what} is of a feed read with a login, which generated feeds leave out`);
+            continue;
+          }
+          stream =
+            target.kind === 'feed'
+              ? { subscriptionId: mapped }
+              : target.kind === 'category'
+                ? { categoryId: mapped }
+                : { labelId: mapped };
+        }
+        feeds.push({ id: key.id, stream, key: key.access_key });
       }
 
       await write(async (tx) => {
@@ -152,15 +222,42 @@ export const sharingStep: ImportStep = {
             FROM unnest(${sql.param(ids)}::bigint[], ${sql.param(ids.map((id) => notes.get(id) ?? null))}::text[],
               ${sql.param(ids.map((id) => shares.get(id) ?? null))}::text[]) AS v(id, note, share_id)
             WHERE ue.id = v.id AND ue.user_id = ${userId}`);
+        for (const feed of feeds) {
+          if (await importGeneratedFeedKey(tx, userId, feed.stream, feed.key))
+            report.count(login, 'access keys', { imported: 1 });
+          else
+            report.skip(login, 'access keys', feed.id, 'its key is in use for another feed here');
+        }
         if (publishedKey)
           await tx
             .insert(accessKeys)
             .values({ userId, purpose: 'published', key: publishedKey })
             .onConflictDoUpdate({
-              target: [accessKeys.userId, accessKeys.purpose],
+              target: [
+                accessKeys.userId,
+                accessKeys.purpose,
+                accessKeys.subscriptionId,
+                accessKeys.categoryId,
+                accessKeys.labelId,
+                accessKeys.special,
+              ],
               set: { key: publishedKey },
             });
       });
     }
   },
 };
+
+/** Those of `ids` (subscriptions) read with credentials. */
+async function credentialedSubscriptions(
+  { write }: ImportContext,
+  ids: number[],
+): Promise<Set<number>> {
+  if (ids.length === 0) return new Set();
+  const result = await write((tx) =>
+    tx.execute<{ id: number }>(sql`
+      SELECT s.id FROM subscriptions s JOIN feed_sources fs ON fs.id = s.feed_source_id
+      WHERE s.id = ANY(${sql.param(ids)}::int[]) AND fs.auth_login IS NOT NULL`),
+  );
+  return new Set(result.rows.map((row) => row.id));
+}

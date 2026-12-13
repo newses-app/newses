@@ -61,6 +61,8 @@ export const ERROR_REASONS = {
   plugin_off: [],
   /** A test digest asked for when no unread articles came in over the last day (API 1.17). */
   digest_test_empty: [],
+  /** A generated feed asked for a feed read with credentials, which they leave out (API 1.20). */
+  generated_feed_credentials: [],
 } as const;
 
 export type ErrorReason = keyof typeof ERROR_REASONS;
