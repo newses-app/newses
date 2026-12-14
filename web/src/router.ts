@@ -1,5 +1,10 @@
 import { createRouter, createWebHistory, type RouteLocationNormalized } from 'vue-router';
-import { publishDraftFrom, sharedLinkFrom, subscribeUrlFrom } from './lib/intents.ts';
+import {
+  publishDraftFrom,
+  saveDraftFrom,
+  sharedLinkFrom,
+  subscribeUrlFrom,
+} from './lib/intents.ts';
 import { STREAM_PATTERN } from './lib/streams.ts';
 import { shares } from './platform/index.ts';
 import { useUiStore } from './stores/ui.ts';
@@ -55,6 +60,14 @@ export const router = createRouter({
       component: () => import('./views/SignedInLayout.vue'),
       children: [
         { path: '', redirect: '/all' },
+        intent('save', ({ query }) => {
+          const draft = saveDraftFrom(query);
+          if (!draft) return;
+          const ui = useUiStore();
+          // A bookmarklet's window closes once the page is saved.
+          ui.saveDraft = { ...draft, closeWindow: window.opener !== null };
+          ui.saveOpen = true;
+        }),
         intent('publish', ({ query }) => {
           const draft = publishDraftFrom(query);
           if (!draft) return;

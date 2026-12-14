@@ -15,6 +15,7 @@ import { useI18n } from 'vue-i18n';
 import { api } from '../../api.ts';
 import { useErrorText } from '../../composables/useErrorText.ts';
 import { SHARES_KEY, useEntryActions } from '../../composables/useEntries.ts';
+import { useSavingPages } from '../../composables/useSavingPages.ts';
 import { bookmarklets } from '../../lib/intents.ts';
 import {
   GENERATED_FEEDS_KEY,
@@ -53,9 +54,11 @@ const generated = useQuery({
 });
 const feedUrl = computed(() => (feed.data.value ? publishedFeedUrl(feed.data.value.key) : ''));
 const busy = ref(false);
+const saving = useSavingPages();
 const marks = computed(() => {
   const code = bookmarklets(serverOrigin());
   return [
+    ...(saving.value ? [{ name: t('sharing.saveBookmarklet'), code: code.save }] : []),
     { name: t('sharing.publishBookmarklet'), code: code.publish },
     { name: t('sharing.subscribeBookmarklet'), code: code.subscribe },
   ];
@@ -224,7 +227,9 @@ async function stopAllFeeds() {
   </section>
   <section class="mb-8">
     <h2 class="text-title-large mb-2">{{ t('sharing.bookmarklets') }}</h2>
-    <p class="text-body-medium mb-4">{{ t('sharing.bookmarkletsHint') }}</p>
+    <p class="text-body-medium mb-4">
+      {{ t(saving ? 'sharing.bookmarkletsSaveHint' : 'sharing.bookmarkletsHint') }}
+    </p>
     <div v-for="mark in marks" :key="mark.name" class="mb-4">
       <!-- Dragged to the bookmarks bar; the app's CSP would block running it here. -->
       <v-btn

@@ -26,7 +26,7 @@ import type { Fetcher } from './http.ts';
 import { Ingester } from './ingest.ts';
 import { OpmlService } from './opml.ts';
 import { PoliteFetcher } from './polite-fetcher.ts';
-import { PublishedPageService } from './published-pages.ts';
+import { PageService } from './page-service.ts';
 import { Purger } from './purge.ts';
 import { SubscriptionService } from './subscriptions.ts';
 import { FeedUpdater } from './updater.ts';
@@ -106,7 +106,7 @@ export function createFeedServices(deps: FeedDeps) {
     iconTokens: new IconTokens(deps.keys['feed-icons']),
     images: new ImageProxy({ db, fetcher, blobs, key: deps.keys['image-url'], logger }),
     purger: new Purger(db, blobs, settings, { archive: deps.archive }),
-    publishedPages: new PublishedPageService({
+    pages: new PageService({
       db,
       fetcher,
       realtime: deps.realtime,

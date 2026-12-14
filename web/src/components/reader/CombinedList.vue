@@ -16,6 +16,8 @@ const props = defineProps<{
   loading: boolean;
   /** Whether the list is reloading from the server. */
   reloading: boolean;
+  /** What an empty list says, in place of the usual text. */
+  emptyText?: string | undefined;
 }>();
 const emit = defineEmits<{
   loadMore: [];
@@ -102,7 +104,7 @@ onBeforeUnmount(() => {
       <EntryArticle :entry="entry" @change="(state) => emit('change', entry, state)" />
     </v-card>
     <p v-if="entries.length === 0 && !loading" class="pa-6 text-medium-emphasis">
-      {{ t('entries.empty') }}
+      {{ emptyText ?? t('entries.empty') }}
     </p>
     <div ref="sentinel" class="pa-2 d-flex justify-center">
       <v-progress-circular

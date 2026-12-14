@@ -27,6 +27,7 @@
 | Reading order | TTRSS parity | Family members sort headlines by score, and by title in one order online and offline with accented titles beside their letters, in the web, desktop, and Android apps; on Docker and AWS |
 | Kept | TTRSS parity | Family members read the articles they kept from feeds they left under Kept in the web, desktop, and Android apps, and as Archived articles in TTRSS clients; on Docker and AWS |
 | Generated feeds | Sharing | Family members turn any feed, category, label, or special feed into a secret-address RSS feed from the web, desktop, and Android apps, and stop it; TTRSS generated-feed addresses keep working after import; on Docker and AWS |
+| Saved pages | Reading | Family members save any web page to read later, privately, from the web, desktop, and Android apps, bookmarklets, and other apps' share sheets, and read it under Saved, online and offline; on Docker and AWS |
 | Later | Backlog | Not scheduled |
 
 ## Features
@@ -42,7 +43,7 @@
 | Background updates | P1 | Per-feed interval (default global setting); conditional GET via ETag/Last-Modified; exponential backoff on failure; honours `Retry-After`/HTTP 429; manual "update now" |
 | Feed errors | P1 | Last error and time shown per feed; "feeds with errors" view; feed auto-disables after a configurable number of consecutive failures |
 | Favicons | P1 | Fetched per site, cached, shown in tree, headlines, and article headers; fallback icon |
-| Purge policy | P1 | Global and per-feed max age; never purges starred, published, noted, labelled, or shared entries; entries outside any feed (published pages, kept entries of unsubscribed feeds) are purged by age once no longer kept |
+| Purge policy | P1 | Global and per-feed max age; never purges starred, published, saved, noted, labelled, or shared entries; entries outside any feed (saved or published pages, kept entries of unsubscribed feeds) are purged by age once no longer kept |
 | HTTP-auth feeds | Migration and search | Basic auth credentials per subscription, encrypted at rest, sent only to the feed's own site; a feed that needs or refuses a login says so; the TTRSS import keeps them |
 | Per-feed options | Per-feed Options | Pause updates: the feed is no longer checked for the user, who still gets what others' checks bring. Hide from All articles: left out of All articles and Fresh, their counts, catch-up, and search, also through the TTRSS and Google Reader APIs. The feed's settings show how often it is checked, why, and when next; a changed interval applies at once |
 | Rate-limit slowdown | Per-feed Options | A feed answering HTTP 429 is checked less often, and back to normal after a run of successful checks; admins set a minimum interval per site on the Operations page |
@@ -54,9 +55,9 @@
 
 | Feature | Phase | Acceptance criteria |
 |---|---|---|
-| Special feeds | P1 | All articles, Fresh (configurable age), Starred, Published, Recently read, each with unread counts |
+| Special feeds | P1 | All articles, Fresh (configurable age), Starred, Saved, Published, Recently read, each with unread counts |
 | Archive | P5 | Past articles of subscribed feeds (purged, or older than the subscription) can be browsed per feed and searched; starring, publishing, noting, or labelling one restores it to the feed |
-| Kept | Kept | Starred, published, noted, labelled, or shared entries outside any subscription (of feeds unsubscribed from, and pages) remain readable under "Kept", and in TTRSS clients' Archived articles |
+| Kept | Kept | Starred, published, saved, noted, labelled, or shared entries outside any subscription (of feeds unsubscribed from, and pages) remain readable under "Kept", and in TTRSS clients' Archived articles |
 | Layouts | P1 | Three-pane (tree / headlines / article) and combined (expanded articles in list) modes; single-pane responsive layout below tablet width, where returning from an article keeps the list's position |
 | View modes | P1 | All, unread only, adaptive (unread if any, else all) |
 | Sorting | P1 | Newest first, oldest first, title |
@@ -90,7 +91,7 @@
 | Feature | Phase | Acceptance criteria |
 |---|---|---|
 | Full-text search | P1 | Searches title and content within current feed, category, or all; ranked results |
-| Query syntax | Migration and search | `title:`, `author:`, `note:`, `tag:`, `label:`, `unread:true/false`, `star:true/false`, `pub:true/false`, `@YYYY-MM-DD` and relative dates; negation with `-` |
+| Query syntax | Migration and search | `title:`, `author:`, `note:`, `tag:`, `label:`, `unread:true/false`, `star:true/false`, `pub:true/false`, `saved:true/false`, `@YYYY-MM-DD` and relative dates; negation with `-` |
 | Language-aware search | Migration and search | Words match whatever their accents, and in their other forms in the languages of the reader's feeds and app (Snowball stemmers), online and offline |
 
 ### Sharing
@@ -100,8 +101,10 @@
 | Published feed | P2 | Per-user public RSS feed of published entries at a secret-key URL; key can be regenerated |
 | Share link | P2 | Per-entry public read-only URL (unguessable UUID); can be revoked |
 | Publish a page | Published pages | Any web page joins the user's published feed with an optional title and text; a missing title or text is taken from the page, and a page that cannot be read is still published; publishing the same address again updates it; works from Settings and TTRSS clients |
-| Bookmarklets | Published pages | "Subscribe in Newses" and "Publish in Newses" bookmarklets in Settings → Sharing open the app's Subscribe or Publish dialog filled in with the page (its title and selected text), through sign-in, without acting on their own |
-| Share to the app | Published pages | Pages shared from other apps to the Android app or an installed web app are offered to subscribe to or publish, with the page's title |
+| Bookmarklets | Published pages | "Save to Newses", "Publish in Newses", and "Subscribe in Newses" bookmarklets in Settings → Sharing open the app's Save, Publish, or Subscribe dialog filled in with the page (its title, and its selected text as the note or text), through sign-in, without acting on their own |
+| Share to the app | Published pages | Pages shared from other apps to the Android app or an installed web app, or pasted or dropped onto the web and desktop apps, are offered to save, subscribe to, or publish, with the page's title |
+| Save a page | Saved pages | Any web page is saved privately to read later, unread, with an optional title, note, and publishing; its title and article are taken from the page, and a page that cannot be read is still saved; saving the same address again brings it back unread at the top, keeping its text; from the Add menu, a shortcut, pasted or dropped links, bookmarklets, and share sheets |
+| Saved | Saved pages | Saved special feed of the user's saved pages, with an unread count; "Remove from Saved" in the article; saved pages are kept until removed, also offline, and show in All articles, search, and Kept |
 | Email an article | Email | From an article, a user with a confirmed address sends it from the server to up to 5 addresses with an optional note, as the whole article or its link and excerpt; replies go to the sender; images follow the sender's image proxy preference; the mail's text is in the sender's language. Without server mail too, the same dialog hands the article's title, original link, and public share link (if any) to the device's share sheet or mail app; the dialog remembers the last choice per device |
 | Unread digest | Email | A user with a confirmed address gets, daily or weekly at an hour in their time zone, the unread entries shown in All that came in since the last digest: at most 100, by category and feed, each with its excerpt and links into the app and to the original, the rest counted; none when nothing is new; optionally the listed entries are marked read; one-click unsubscribe; a test digest on request, of the unread entries from the last day, whether or not digests are on, marking nothing read; needs server mail and `PUBLIC_URL` |
 
@@ -113,7 +116,7 @@
 | Full text | P3 | Readability extraction on demand per article and automatically per opted-in feed; original content kept |
 | Image proxy | P1.6 | Optional per user; entry images served through the server (privacy, mixed content); responses cached; tracking pixels (1×1 images, known trackers) stripped |
 | Lazy images | Later | Article images load lazily |
-| Kept image cache | Missing requirements | Images of starred, published, noted, labelled, or shared entries stored permanently |
+| Kept image cache | Missing requirements | Images of starred, published, saved, noted, labelled, or shared entries stored permanently |
 | Site rewrites | Later | Per-site content transforms (comics, Reddit/Imgur embeds) |
 
 ### Users and security
@@ -153,7 +156,7 @@
 | Feature | Phase | Acceptance criteria |
 |---|---|---|
 | Offline sync API | Offline Reading | Sync starts from a token for the present without walking history; edited content and full-text results reach sync; entries carry their read time and content version; content and proxied image URLs come in batches within the AWS response limit |
-| Offline reading | Offline Reading | Web (opt-in per device), desktop, and Android apps keep unread and starred entries with text and images, and headlines read in the last 7 days, within a storage limit; images on Wi-Fi only on Android by default; the app starts, lists every stream, opens articles, and shows counters without a connection |
+| Offline reading | Offline Reading | Web (opt-in per device), desktop, and Android apps keep unread, starred, and saved entries with text and images, and headlines read in the last 7 days, within a storage limit; images on Wi-Fi only on Android by default; the app starts, lists every stream, opens articles, and shows counters without a connection |
 | Offline edits | Offline Reading | Article state, catch-up, notes, labels, tags, feed and label organisation, preferences, and themes change offline and are sent on reconnect; a newer change from another device is kept; note conflicts ask the reader |
 | Offline search | Offline Reading | Searching without a connection finds stored articles by their words |
 | Background sync | Offline Reading | Installed Chromium PWAs and the Android app sync while closed |

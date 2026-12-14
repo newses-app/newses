@@ -17,14 +17,15 @@ const DAY_MS = 86_400_000;
 export const readCutoff = (now: number, limits: KeepLimits) =>
   new Date(now - limits.readDays * DAY_MS).toISOString();
 
-/** Whether an entry belongs in the store: unread, starred, or read recently. */
+/** Whether an entry belongs in the store: unread, starred, saved, or read recently. */
 export const keeps = (
-  entry: Pick<Entry, 'unread' | 'starred' | 'readAt'>,
+  entry: Pick<Entry, 'unread' | 'starred' | 'saved' | 'readAt'>,
   now: number,
   limits: KeepLimits = DEFAULT_KEEP,
 ) =>
   entry.unread ||
   entry.starred ||
+  entry.saved === true ||
   (entry.readAt !== null && entry.readAt >= readCutoff(now, limits));
 
 /** `list` with `changed` rows replaced or added by id, and `deleted` ids removed. */

@@ -137,7 +137,7 @@ export function matchesFilters(
   return filters.every((filter) => {
     switch (filter.kind) {
       case 'flag':
-        return entry[filter.flag] === filter.value;
+        return (entry[filter.flag] ?? false) === filter.value;
       case 'hasNote':
         return ((entry.note ?? '') !== '') === filter.value;
       case 'date': {

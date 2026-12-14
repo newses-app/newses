@@ -71,9 +71,19 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await dialog.getByRole('button', { name: 'Close' }).click();
         await expect(dialog).toBeHidden();
 
-        await page.getByRole('button', { name: 'Subscribe' }).click();
+        await page.getByRole('button', { name: 'Add' }).click();
+        await expect(page.getByRole('menu')).toBeVisible();
+        await expectNoViolations('add-menu', overlay);
+        await page.getByRole('menuitem', { name: 'Subscribe to a feed' }).click();
         await expect(dialog.getByLabel('Feed or website address')).toBeVisible();
         await expectNoViolations('subscribe', overlay);
+        await dialog.getByRole('button', { name: 'Cancel' }).click();
+        await expect(dialog).toBeHidden();
+
+        await page.getByRole('button', { name: 'Add' }).click();
+        await page.getByRole('menuitem', { name: 'Save a page' }).click();
+        await expect(dialog.getByLabel('Page address')).toBeVisible();
+        await expectNoViolations('save', overlay);
         await dialog.getByRole('button', { name: 'Cancel' }).click();
         await expect(dialog).toBeHidden();
 

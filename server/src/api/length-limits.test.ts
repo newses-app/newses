@@ -63,7 +63,7 @@ const invalid = { code: 'invalid_input', detail: { reason: 'too_long' } };
 
 describe('length limits', () => {
   it('are enforced by the services', async () => {
-    const { categories, subscriptions, publishedPages } = services.feeds;
+    const { categories, subscriptions, pages } = services.feeds;
     const category = await categories.create(pat, 'Tech');
     await expect(categories.create(pat, long(MAX_CATEGORY_TITLE_LENGTH))).rejects.toMatchObject(
       invalid,
@@ -86,9 +86,9 @@ describe('length limits', () => {
     await expect(
       services.entries.entries.setNote(pat, entryId, long(MAX_NOTE_LENGTH)),
     ).rejects.toMatchObject(invalid);
-    await expect(
-      publishedPages.publish(pat, { url: longUrl(MAX_PAGE_URL_LENGTH) }),
-    ).rejects.toMatchObject(invalid);
+    await expect(pages.publish(pat, { url: longUrl(MAX_PAGE_URL_LENGTH) })).rejects.toMatchObject(
+      invalid,
+    );
     expect(fetcher.requested).toHaveLength(requested);
   });
 

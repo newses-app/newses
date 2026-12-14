@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import {
   mdiBookmarkMultipleOutline,
+  mdiBookmarkOutline,
+  mdiBookmarkPlusOutline,
   mdiCog,
   mdiFolderOutline,
   mdiHistory,
   mdiLogout,
   mdiNewspaperVariantMultipleOutline,
+  mdiMenuDown,
   mdiPlus,
+  mdiRss,
   mdiShareVariantOutline,
   mdiStarOutline,
   mdiTagMultipleOutline,
@@ -22,6 +26,7 @@ import { useCounters } from '../../composables/useCounters.ts';
 import { useCategories, useSubscriptions } from '../../composables/useFeeds.ts';
 import { useLabels } from '../../composables/useLabels.ts';
 import { usePrefs } from '../../composables/usePrefs.ts';
+import { useSavingPages } from '../../composables/useSavingPages.ts';
 import { useSession } from '../../composables/useSession.ts';
 import { useSpecialFeeds } from '../../composables/useSpecialFeeds.ts';
 import { type Dragged, useTreeEditing } from '../../composables/useTreeEditing.ts';
@@ -43,6 +48,7 @@ const subscriptions = useSubscriptions();
 const categories = useCategories();
 const editing = useTreeEditing();
 const labels = useLabels();
+const saving = useSavingPages();
 
 const current = computed(() =>
   typeof route.params.stream === 'string' ? route.params.stream : undefined,
@@ -60,6 +66,7 @@ const SPECIAL_ICONS: Record<SpecialFeed, string> = {
   starred: mdiStarOutline,
   published: mdiShareVariantOutline,
   kept: mdiBookmarkMultipleOutline,
+  saved: mdiBookmarkOutline,
   recentlyRead: mdiHistory,
 };
 const specialFeeds = useSpecialFeeds();
@@ -100,7 +107,42 @@ function dropOnRoot() {
 <template>
   <div class="d-flex flex-column fill-height">
     <div class="pa-2">
+      <v-menu v-if="saving">
+        <template #activator="{ props: menu }">
+          <v-btn
+            block
+            variant="tonal"
+            color="primary"
+            :prepend-icon="mdiPlus"
+            :append-icon="mdiMenuDown"
+            v-bind="menu"
+          >
+            {{ t('feeds.add') }}
+          </v-btn>
+        </template>
+        <v-list density="compact" role="menu">
+          <v-list-item
+            role="menuitem"
+            :prepend-icon="mdiRss"
+            :title="t('feeds.addFeed')"
+            @click="ui.subscribeOpen = true"
+          />
+          <v-list-item
+            role="menuitem"
+            :prepend-icon="mdiBookmarkPlusOutline"
+            :title="t('feeds.addPage')"
+            @click="ui.saveOpen = true"
+          />
+          <v-list-item
+            role="menuitem"
+            :prepend-icon="mdiShareVariantOutline"
+            :title="t('feeds.publishPage')"
+            @click="ui.publishOpen = true"
+          />
+        </v-list>
+      </v-menu>
       <v-btn
+        v-else
         block
         variant="tonal"
         color="primary"

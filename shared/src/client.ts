@@ -40,6 +40,7 @@ import type {
   MarkReadRequest,
   PublishedFeedResponse,
   PublishPageRequest,
+  SavePageRequest,
   ShareResponse,
   SyncResponse,
   SyncTokenResponse,
@@ -501,6 +502,12 @@ export function createApiClient(options: ApiClientOptions = {}) {
 
     /** The user's shared entries, newest first. */
     shares: () => request<Entry[]>('GET', '/shares'),
+
+    /** Pages from outside the feeds. */
+    pages: {
+      /** Saves a page to read later, or updates it and brings it back unread (API 1.21). */
+      save: (body: SavePageRequest) => request<Entry>('POST', '/pages', { body }),
+    },
 
     /** The key in the published feed URL, `/public/feeds/<key>`. */
     publishedFeed: {

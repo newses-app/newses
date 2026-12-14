@@ -31,11 +31,12 @@ describe('parseSearchQuery', () => {
 
   it('folds negation into flags and note:true/false', () => {
     expect(
-      parseSearchQuery('unread:true star:FALSE -pub:true note:true -note:true').filters,
+      parseSearchQuery('unread:true star:FALSE -pub:true saved:true note:true -note:true').filters,
     ).toEqual([
       { kind: 'flag', flag: 'unread', value: true },
       { kind: 'flag', flag: 'starred', value: false },
       { kind: 'flag', flag: 'published', value: false },
+      { kind: 'flag', flag: 'saved', value: true },
       { kind: 'hasNote', value: true },
       { kind: 'hasNote', value: false },
     ]);

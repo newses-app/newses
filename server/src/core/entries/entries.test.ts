@@ -713,7 +713,7 @@ describe('CounterService', () => {
   it('counts unread per subscription, category tree, and special feed', async () => {
     await services.entries.setState(alice, [ids.cherry ?? 0], { starred: true });
     const counters = await services.counters.get(alice);
-    expect(counters.special).toEqual({ all: 4, fresh: 2, starred: 1, published: 0 });
+    expect(counters.special).toEqual({ all: 4, fresh: 2, starred: 1, published: 0, saved: 0 });
     expect(counters.subscriptions).toEqual(
       expect.arrayContaining([
         { id: subs.one, unread: 2 },
@@ -734,7 +734,7 @@ describe('CounterService', () => {
   it('leaves entries hidden by their score out of feed, category, All, and Fresh counts', async () => {
     await services.entries.setState(alice, [ids.apple ?? 0], { score: -600, starred: true });
     const counters = await services.counters.get(alice);
-    expect(counters.special).toEqual({ all: 3, fresh: 1, starred: 1, published: 0 });
+    expect(counters.special).toEqual({ all: 3, fresh: 1, starred: 1, published: 0, saved: 0 });
     expect(counters.subscriptions).toContainEqual({ id: subs.one, unread: 1 });
     expect(counters.categories).toContainEqual({ id: cats.tech, unread: 2 });
   });
@@ -746,7 +746,7 @@ describe('CounterService', () => {
       .where(eq(subscriptions.id, subs.two ?? 0));
     await services.entries.setState(alice, [ids.cherry ?? 0], { starred: true });
     const counters = await services.counters.get(alice);
-    expect(counters.special).toEqual({ all: 3, fresh: 1, starred: 1, published: 0 });
+    expect(counters.special).toEqual({ all: 3, fresh: 1, starred: 1, published: 0, saved: 0 });
     expect(counters.subscriptions).toContainEqual({ id: subs.two, unread: 1 });
     expect(counters.categories).toContainEqual({ id: cats.web, unread: 1 });
   });

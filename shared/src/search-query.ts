@@ -6,7 +6,7 @@ import { startOfDay, wallClock } from './time-zone.ts';
 
 /** Fields matched by their text: a substring, ignoring case; tags and labels whole. */
 export type SearchField = 'title' | 'author' | 'note' | 'tag' | 'label';
-export type SearchFlag = 'unread' | 'starred' | 'published';
+export type SearchFlag = 'unread' | 'starred' | 'published' | 'saved';
 
 /** A day: a calendar date, or so many days before today. */
 export type SearchDate = { day: string } | { daysAgo: number };
@@ -15,7 +15,7 @@ export type SearchFilter =
   | { kind: 'field'; field: SearchField; value: string; negated: boolean }
   /** `note:true` or `note:false`, with negation folded in. */
   | { kind: 'hasNote'; value: boolean }
-  /** `unread:`, `star:`, or `pub:`, with negation folded in. */
+  /** `unread:`, `star:`, `pub:`, or `saved:`, with negation folded in. */
   | { kind: 'flag'; flag: SearchFlag; value: boolean }
   | { kind: 'date'; date: SearchDate; negated: boolean };
 
@@ -44,7 +44,12 @@ const FIELDS: Record<string, SearchField> = {
   tag: 'tag',
   label: 'label',
 };
-const FLAGS: Record<string, SearchFlag> = { unread: 'unread', star: 'starred', pub: 'published' };
+const FLAGS: Record<string, SearchFlag> = {
+  unread: 'unread',
+  star: 'starred',
+  pub: 'published',
+  saved: 'saved',
+};
 
 /** Splits on spaces outside double quotes; quotes stay in the tokens. */
 function tokens(q: string): string[] {

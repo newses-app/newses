@@ -12,6 +12,15 @@ export interface PublishDraft {
   closeWindow?: boolean;
 }
 
+/** What the save dialog opens with (a page shared to the app). */
+export interface SaveDraft {
+  url: string;
+  title?: string | null;
+  note?: string | null;
+  /** Close the window once saved (a bookmarklet opened it). */
+  closeWindow?: boolean;
+}
+
 /** What the generated feed dialog opens for. */
 export interface GeneratedFeedRequest {
   stream: GeneratedFeedStream;
@@ -36,8 +45,11 @@ export const useUiStore = defineStore('ui', () => {
   const subscribeOpen = ref(false);
   /** Fills in the subscribe dialog's address when it opens (a URL shared to the app). */
   const subscribeUrl = ref<string | null>(null);
-  /** A page shared to the app, offered to subscribe to or publish. */
+  /** A page shared to the app, offered to save, subscribe to, or publish. */
   const sharedLink = ref<SharedLink | null>(null);
+  const saveOpen = ref(false);
+  /** Fills in the save dialog when it opens. */
+  const saveDraft = ref<SaveDraft | null>(null);
   const publishOpen = ref(false);
   /** Fills in the publish dialog when it opens. */
   const publishDraft = ref<PublishDraft | null>(null);
@@ -87,6 +99,8 @@ export const useUiStore = defineStore('ui', () => {
     subscribeOpen,
     subscribeUrl,
     sharedLink,
+    saveOpen,
+    saveDraft,
     publishOpen,
     publishDraft,
     editSubscriptionId,

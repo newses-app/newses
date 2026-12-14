@@ -464,6 +464,8 @@ export const userEntries = pgTable(
     unread: boolean('unread').notNull().default(true),
     starred: boolean('starred').notNull().default(false),
     published: boolean('published').notNull().default(false),
+    // A page the user saved to read later; only pages are saved.
+    saved: boolean('saved').notNull().default(false),
     readAt: tstz('read_at'),
     score: integer('score').notNull().default(0),
     // Plain text; null when the user has no note on the entry.
@@ -487,6 +489,9 @@ export const userEntries = pgTable(
     index('user_entries_published_sort_idx')
       .on(t.userId, t.sortAt.desc(), t.id.desc())
       .where(sql`${t.published}`),
+    index('user_entries_saved_sort_idx')
+      .on(t.userId, t.sortAt.desc(), t.id.desc())
+      .where(sql`${t.saved}`),
     // The few entries outside any subscription, for Kept.
     index('user_entries_unsubscribed_sort_idx')
       .on(t.userId, t.sortAt.desc(), t.id.desc())
@@ -500,7 +505,7 @@ export const userEntries = pgTable(
     index('user_entries_kept_entry_idx')
       .on(t.entryId)
       .where(
-        sql`${t.starred} OR ${t.published} OR ${t.note} IS NOT NULL OR ${t.shareId} IS NOT NULL`,
+        sql`${t.starred} OR ${t.published} OR ${t.saved} OR ${t.note} IS NOT NULL OR ${t.shareId} IS NOT NULL`,
       ),
     // Expression index over the few rows with notes, so search pays nothing for the rest.
     index('user_entries_note_search_idx')

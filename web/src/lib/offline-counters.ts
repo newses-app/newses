@@ -4,7 +4,7 @@ import { notHiddenFromAll, type StreamContext } from './offline-streams.ts';
 /** What counting an entry needs: its flags, place, score, and age. */
 export type CountedEntry = Pick<
   Entry,
-  'subscriptionId' | 'unread' | 'starred' | 'published' | 'score' | 'labels' | 'sortAt'
+  'subscriptionId' | 'unread' | 'starred' | 'published' | 'saved' | 'score' | 'labels' | 'sortAt'
 >;
 
 /** An entry before and after a change made on this device. */
@@ -29,7 +29,8 @@ function tally(
 ): void {
   if (!entry.unread) return;
   const add = (key: string) => into.set(key, (into.get(key) ?? 0) + sign);
-  // Entries hidden by their score count only where they are listed: Starred, Published, labels.
+  // Entries hidden by their score count only where they are listed: Starred, Published, Saved,
+  // labels.
   if (entry.score >= context.scoreHideBelow) {
     // Subscriptions hidden from All count in neither All nor Fresh.
     if (inAll(entry)) {
@@ -55,6 +56,7 @@ function tally(
   }
   if (entry.starred) add('starred');
   if (entry.published) add('published');
+  if (entry.saved === true) add('saved');
   for (const label of entry.labels) add(`l${String(label)}`);
 }
 
@@ -88,6 +90,9 @@ export function adjustCounters(
       fresh: shift('fresh', counters.special.fresh),
       starred: shift('starred', counters.special.starred),
       published: shift('published', counters.special.published),
+      ...(counters.special.saved !== undefined && {
+        saved: shift('saved', counters.special.saved),
+      }),
     },
   };
 }

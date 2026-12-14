@@ -17,7 +17,7 @@ export function streamUnread(counters: Counters | undefined, stream: Stream): nu
   if (!counters) return 0;
   if (labelId !== undefined) return counters.labels.find((l) => l.id === labelId)?.unread ?? 0;
   if (special === 'recentlyRead' || special === 'kept') return 0;
-  if (special) return counters.special[special];
+  if (special) return counters.special[special] ?? 0;
   if (subscriptionId !== undefined)
     return counters.subscriptions.find((s) => s.id === subscriptionId)?.unread ?? 0;
   if (categoryId !== undefined)

@@ -21,9 +21,27 @@ describe('useSpecialFeeds', () => {
     await flushPromises();
     expect(keys(older.value)).toEqual(['all', 'fresh', 'starred', 'published', 'read']);
 
+    serverInfo.mockResolvedValue(server(20));
+    const kept = withSetup(() => useSpecialFeeds()).result;
+    await flushPromises();
+    expect(keys(kept.value)).toEqual(['all', 'fresh', 'starred', 'published', 'kept', 'read']);
+  });
+
+  it('offers Saved only to servers that save pages', async () => {
+    serverInfo.mockReturnValue(new Promise(() => {}));
+    expect(keys(withSetup(() => useSpecialFeeds()).result.value)).toContain('saved');
+
     serverInfo.mockResolvedValue(server(API_VERSION.minor));
     const current = withSetup(() => useSpecialFeeds()).result;
     await flushPromises();
-    expect(keys(current.value)).toEqual(['all', 'fresh', 'starred', 'published', 'kept', 'read']);
+    expect(keys(current.value)).toEqual([
+      'all',
+      'fresh',
+      'starred',
+      'saved',
+      'published',
+      'kept',
+      'read',
+    ]);
   });
 });

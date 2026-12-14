@@ -44,6 +44,8 @@ export function streamCondition(userId: number, stream: Stream): SQL {
     // stop being kept before purge deletes them.
     case 'kept':
       return sql`${user} AND ue.subscription_id IS NULL AND ${KEPT_ENTRY}`;
+    case 'saved':
+      return sql`${user} AND ue.saved`;
   }
 }
 
@@ -53,8 +55,8 @@ const notHiddenFromAll = sql`(ue.subscription_id IS NULL OR NOT EXISTS (
 
 /**
  * `streamCondition` without entries scored below the user's `scoreHideBelow`, for the streams
- * that hide them: subscriptions, categories, All, and Fresh. Starred, Published, labels, tags,
- * Recently read, and Kept hold entries the user picked out, so they show every score.
+ * that hide them: subscriptions, categories, All, and Fresh. Starred, Published, Saved, labels,
+ * tags, Recently read, and Kept hold entries the user picked out, so they show every score.
  */
 export function shownCondition(userId: number, stream: Stream): SQL {
   const condition = streamCondition(userId, stream);

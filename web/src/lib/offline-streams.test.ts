@@ -55,6 +55,7 @@ const entries = [
   entry(30, { subscriptionId: 1 }),
   entry(5, { subscriptionId: 1, score: -600, labels: [7] }),
   entry(6, { subscriptionId: null, unread: false, readAt: ago(24 * 8), starred: true }),
+  entry(8, { subscriptionId: null, saved: true, score: -600 }),
 ];
 
 const ids = (stream: Stream, view: 'all' | 'unread' = 'all') =>
@@ -65,11 +66,12 @@ const ids = (stream: Stream, view: 'all' | 'unread' = 'all') =>
 describe('localPage', () => {
   it.each<[string, Stream, number[]]>([
     ['all hides low scores', { special: 'all' }, [1, 2, 3, 4, 6, 30]],
+    ['saved shows every score', { special: 'saved' }, [8]],
     ['fresh: unread within the window', { special: 'fresh' }, [1, 2, 4]],
     ['starred shows every score', { special: 'starred' }, [3, 6]],
     ['published', { special: 'published' }, [4]],
     ['recently read: within 7 days', { special: 'recentlyRead' }, [3]],
-    ['kept: kept entries outside any subscription', { special: 'kept' }, [6]],
+    ['kept: kept entries outside any subscription', { special: 'kept' }, [6, 8]],
     ['a subscription', { subscriptionId: 1 }, [1, 30]],
     ['a category and its subcategories', { categoryId: 10 }, [1, 2, 30]],
     ['a subcategory alone', { categoryId: 12 }, [2]],

@@ -1,0 +1,4 @@
+DROP INDEX "user_entries_kept_entry_idx";--> statement-breakpoint
+ALTER TABLE "user_entries" ADD COLUMN "saved" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE INDEX "user_entries_saved_sort_idx" ON "user_entries" USING btree ("user_id","sort_at" DESC NULLS LAST,"id" DESC NULLS LAST) WHERE "user_entries"."saved";--> statement-breakpoint
+CREATE INDEX "user_entries_kept_entry_idx" ON "user_entries" USING btree ("entry_id") WHERE "user_entries"."starred" OR "user_entries"."published" OR "user_entries"."saved" OR "user_entries"."note" IS NOT NULL OR "user_entries"."share_id" IS NOT NULL;

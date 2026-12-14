@@ -273,7 +273,7 @@ export function buildApp(deps: AppDeps) {
         await api.register(tagRoutes, { tags: services.entries.tags });
         await api.register(sharingRoutes, {
           ...services.entries,
-          publishedPages: services.feeds.publishedPages,
+          pages: services.feeds.pages,
           articleMail: services.mail.articles,
           publicUrl: deps.publicUrl ?? null,
         });

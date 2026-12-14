@@ -15,6 +15,7 @@ interface CountRow extends Record<string, unknown> {
   fresh: string;
   starred: string;
   published: string;
+  saved: string;
 }
 
 export class CounterService {
@@ -27,7 +28,7 @@ export class CounterService {
   /**
    * Unread counts per subscription, per category (including subcategories), per label, and per
    * special feed. Entries hidden by their score count only where they are listed: in Starred,
-   * Published, and labels; those of subscriptions hidden from All count in neither All nor Fresh.
+   * Published, Saved, and labels; those of subscriptions hidden from All count in neither All nor Fresh.
    */
   async get(userId: number): Promise<Counters> {
     const [counts, subs, cats, labelCounts] = await Promise.all([
@@ -35,7 +36,8 @@ export class CounterService {
         SELECT ue.subscription_id, count(*) FILTER (WHERE ${scoreShown(userId)}) AS unread,
           count(*) FILTER (WHERE ${scoreShown(userId)} AND ue.sort_at > ${freshSince(userId)}) AS fresh,
           count(*) FILTER (WHERE ue.starred) AS starred,
-          count(*) FILTER (WHERE ue.published) AS published
+          count(*) FILTER (WHERE ue.published) AS published,
+          count(*) FILTER (WHERE ue.saved) AS saved
         FROM user_entries ue
         WHERE ue.user_id = ${userId} AND ue.unread
         GROUP BY ue.subscription_id`),
@@ -60,7 +62,7 @@ export class CounterService {
         GROUP BY l.id`),
     ]);
 
-    const special = { all: 0, fresh: 0, starred: 0, published: 0 };
+    const special = { all: 0, fresh: 0, starred: 0, published: 0, saved: 0 };
     const bySubscription = new Map<number, number>();
     const hidden = new Set(subs.filter((s) => s.hideFromAll).map((s) => s.id));
     for (const row of counts.rows) {
@@ -70,6 +72,7 @@ export class CounterService {
       }
       special.starred += Number(row.starred);
       special.published += Number(row.published);
+      special.saved += Number(row.saved);
       if (row.subscription_id !== null) bySubscription.set(row.subscription_id, Number(row.unread));
     }
 

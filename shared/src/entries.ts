@@ -18,7 +18,10 @@ import {
 import { headlineOrderSchema, viewModeSchema } from './prefs.ts';
 import { isTimeZone } from './time-zone.ts';
 
-/** `kept` (API 1.19): kept entries outside any subscription, of feeds left and pages. */
+/**
+ * `kept` (API 1.19): kept entries outside any subscription, of feeds left and pages. `saved`
+ * (API 1.21): pages the user saved to read later.
+ */
 export const specialFeedSchema = z.enum([
   'all',
   'fresh',
@@ -26,6 +29,7 @@ export const specialFeedSchema = z.enum([
   'published',
   'recentlyRead',
   'kept',
+  'saved',
 ]);
 
 /**
@@ -87,7 +91,7 @@ export const enclosureSchema = z.object({
 
 export const entrySchema = z.object({
   id: z.number().int(),
-  /** Null once the feed has been unsubscribed and the entry kept (starred, published, noted, labelled, or shared). */
+  /** Null once the feed has been unsubscribed and the entry kept (starred, published, saved, noted, labelled, or shared), and for pages. */
   subscriptionId: z.number().int().nullable(),
   feedTitle: z.string().nullable(),
   title: z.string().nullable(),
@@ -101,6 +105,8 @@ export const entrySchema = z.object({
   unread: z.boolean(),
   starred: z.boolean(),
   published: z.boolean(),
+  /** A page the user saved to read later; absent before API 1.21. */
+  saved: z.boolean().optional(),
   /** The user's score; lists highlight entries above and hide entries below the user's thresholds. */
   score: z.number().int(),
   /** The user's plain-text note; null when there is none. */
@@ -134,8 +140,15 @@ export const entryListResponseSchema = z.object({
 
 const scoreSchema = z.number().int().min(-MAX_SCORE).max(MAX_SCORE);
 
+/** `saved` (API 1.21) sets only on pages; it clears on any entry. */
 const entryFlagsSchema = z
-  .object({ unread: z.boolean(), starred: z.boolean(), published: z.boolean(), score: scoreSchema })
+  .object({
+    unread: z.boolean(),
+    starred: z.boolean(),
+    published: z.boolean(),
+    saved: z.boolean(),
+    score: scoreSchema,
+  })
   .partial();
 
 export const entryStateSchema = entryFlagsSchema.refine((s) => Object.keys(s).length > 0, {
@@ -155,6 +168,7 @@ export const entryStateRequestSchema = entryFlagsSchema
       s.unread !== undefined ||
       s.starred !== undefined ||
       s.published !== undefined ||
+      s.saved !== undefined ||
       s.score !== undefined,
     { error: 'Set at least one flag' },
   );
@@ -165,6 +179,7 @@ export const bulkEntryStateRequestSchema = z
     unread: z.boolean().optional(),
     starred: z.boolean().optional(),
     published: z.boolean().optional(),
+    saved: z.boolean().optional(),
     score: scoreSchema.optional(),
     expect: expectSchema,
   })
@@ -173,6 +188,7 @@ export const bulkEntryStateRequestSchema = z
       s.unread !== undefined ||
       s.starred !== undefined ||
       s.published !== undefined ||
+      s.saved !== undefined ||
       s.score !== undefined,
     { error: 'Set at least one flag' },
   );
@@ -204,6 +220,8 @@ export const stateConflictSchema = z.object({
     unread: z.boolean(),
     starred: z.boolean(),
     published: z.boolean(),
+    /** Absent before API 1.21. */
+    saved: z.boolean().optional(),
     score: z.number().int(),
   }),
 });
@@ -272,6 +290,18 @@ export const publishPageRequestSchema = z.object({
   text: z.string().max(MAX_PAGE_TEXT_LENGTH).nullish(),
 });
 
+/**
+ * A page from outside the user's feeds to save to read later (API 1.21), unread; its title and
+ * text are read from the page unless given. Saving the same address again updates it and brings
+ * it back unread. `note` becomes the user's note on it; with `publish`, it is published too.
+ */
+export const savePageRequestSchema = z.object({
+  url: z.string().trim().min(1).max(MAX_PAGE_URL_LENGTH),
+  title: z.string().max(MAX_PAGE_TITLE_LENGTH).nullish(),
+  note: z.string().max(MAX_NOTE_LENGTH).nullish(),
+  publish: z.boolean().optional(),
+});
+
 export const tagCountSchema = z.object({ tag: z.string(), count: z.number().int() });
 
 export const markReadRequestSchema = streamSchema
@@ -296,6 +326,8 @@ export const countersSchema = z.object({
     fresh: z.number().int(),
     starred: z.number().int(),
     published: z.number().int(),
+    /** Absent before API 1.21. */
+    saved: z.number().int().optional(),
   }),
 });
 
@@ -348,6 +380,7 @@ export type PublishedFeedResponse = z.infer<typeof publishedFeedResponseSchema>;
 export type GeneratedFeedStream = z.infer<typeof generatedFeedStreamSchema>;
 export type GeneratedFeed = z.infer<typeof generatedFeedSchema>;
 export type PublishPageRequest = z.infer<typeof publishPageRequestSchema>;
+export type SavePageRequest = z.infer<typeof savePageRequestSchema>;
 export type MarkReadRequest = z.infer<typeof markReadRequestSchema>;
 export type Counters = z.infer<typeof countersSchema>;
 export type SyncResponse = z.infer<typeof syncResponseSchema>;
