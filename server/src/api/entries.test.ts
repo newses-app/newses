@@ -124,6 +124,7 @@ describe('entries API', () => {
       fresh: expect.any(Number) as number,
       starred: 1,
       published: 0,
+      saved: 0,
     });
 
     const caughtUp = await app.inject({
@@ -297,7 +298,12 @@ describe('entries API', () => {
     });
     expect(late.json()).toEqual({
       updated: 1,
-      conflicts: [{ id: b, current: { unread: false, starred: true, published: false, score: 9 } }],
+      conflicts: [
+        {
+          id: b,
+          current: { unread: false, starred: true, published: false, saved: false, score: 9 },
+        },
+      ],
     });
     const single = await app.inject({
       method: 'PATCH',

@@ -258,6 +258,7 @@
     "all": "Todos los artículos",
     "fresh": "Recientes",
     "starred": "Destacados",
+    "saved": "Guardados",
     "published": "Publicados",
     "kept": "Conservados",
     "read": "Leídos recientemente"
@@ -281,6 +282,7 @@
     "fullText": "Texto completo",
     "fullTextShown": "Se muestra el artículo de su página web; presiona Texto completo de nuevo para ver la versión de la fuente.",
     "empty": "No hay artículos.",
+    "savedEmpty": "Aquí aparecen las páginas que guardas para leer después. Guarda una con Añadir en la barra lateral, pegando o arrastrando un enlace a Newses, o con el marcador «Guardar en Newses» de Ajustes → Compartir.",
     "selectPrompt": "Selecciona un artículo para leerlo.",
     "notFound": "Este artículo ya no está disponible.",
     "noContent": "Este artículo no tiene contenido; abre el original para leerlo.",
@@ -290,6 +292,7 @@
     "unstar": "Quitar de destacados",
     "publish": "Publicar",
     "unpublish": "Dejar de publicar",
+    "unsave": "Quitar de guardados",
     "markRead": "Marcar como leído",
     "markUnread": "Marcar como no leído",
     "openOriginal": "Abrir original",
@@ -436,7 +439,9 @@
     "publishPage": "Publicar una página",
     "publishPageHint": "Añade cualquier página web a tu fuente publicada, tengas o no una suscripción a su sitio.",
     "bookmarklets": "Bookmarklets",
+    "bookmarkletsSaveHint": "Arrastra estos enlaces a la barra de marcadores del navegador. En cualquier página, abren Newses para guardarla y leerla después, publicarla (con el texto que hayas seleccionado) o suscribirte a su fuente.",
     "bookmarkletsHint": "Arrastra estos enlaces a la barra de marcadores del navegador. En cualquier página, abren Newses para publicarla (con el texto que hayas seleccionado) o suscribirte a su fuente.",
+    "saveBookmarklet": "Guardar en Newses",
     "publishBookmarklet": "Publicar en Newses",
     "subscribeBookmarklet": "Suscribirse en Newses",
     "bookmarkletCode": "Código de {name}",
@@ -462,6 +467,7 @@
   },
   "sharedLink": {
     "title": "Página compartida",
+    "save": "Guardar para leer después",
     "subscribe": "Suscribirse a su fuente",
     "publish": "Publicar la página",
     "to": "En {profile}",
@@ -476,6 +482,18 @@
     "textHint": "Déjalo vacío para usar el artículo de la página.",
     "submit": "Publicar",
     "done": "Se publicó {title}."
+  },
+  "save": {
+    "title": "Guardar una página",
+    "hint": "Guarda cualquier página web en Guardados para leerla después. Solo tú la ves, salvo que también la publiques.",
+    "url": "Dirección de la página",
+    "pageTitle": "Título",
+    "pageTitleHint": "Déjalo vacío para usar el título de la página.",
+    "note": "Nota",
+    "publish": "Publicarla también",
+    "publishHint": "Añade la página a tu fuente publicada, que puede leer cualquiera con su dirección.",
+    "submit": "Guardar",
+    "done": "Se guardó {title}."
   },
   "reading": {
     "title": "Texto del artículo",
@@ -596,7 +614,11 @@
     "errorAt": "Falló {when}: {error}",
     "editNamed": "Editar {feed}",
     "refreshNamed": "Actualizar {feed} ahora",
-    "position": "Posición"
+    "position": "Posición",
+    "add": "Añadir",
+    "addFeed": "Suscribirse a una fuente",
+    "addPage": "Guardar una página",
+    "publishPage": "Publicar una página"
   },
   "feedDebug": {
     "title": "Prueba de descarga",
@@ -1043,6 +1065,7 @@
       "refreshFeed": "Actualizar fuente",
       "toggleHideRead": "Mostrar u ocultar fuentes leídas",
       "subscribe": "Suscribirse a una fuente",
+      "savePage": "Guardar una página",
       "editFeed": "Editar fuente",
       "catchUpFeed": "Marcar la fuente como leída",
       "catchUpAll": "Marcar todo como leído",
@@ -1054,6 +1077,7 @@
       "gotoAll": "Todos los artículos",
       "gotoFresh": "Recientes",
       "gotoStarred": "Destacados",
+      "gotoSaved": "Guardados",
       "gotoPublished": "Publicados",
       "gotoRecentlyRead": "Leídos recientemente",
       "gotoSettings": "Ajustes",

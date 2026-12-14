@@ -12,6 +12,7 @@ import GeneratedFeedDialog from '../components/dialogs/GeneratedFeedDialog.vue';
 import NoteConflictDialog from '../components/dialogs/NoteConflictDialog.vue';
 import NoteDialog from '../components/dialogs/NoteDialog.vue';
 import PublishDialog from '../components/dialogs/PublishDialog.vue';
+import SaveDialog from '../components/dialogs/SaveDialog.vue';
 import ScoreDialog from '../components/dialogs/ScoreDialog.vue';
 import ShareDialog from '../components/dialogs/ShareDialog.vue';
 import SharedLinkDialog from '../components/dialogs/SharedLinkDialog.vue';
@@ -25,10 +26,12 @@ import FeedTree from '../components/reader/FeedTree.vue';
 import { useAppearance } from '../composables/useAppearance.ts';
 import { useLanguage } from '../composables/useLanguage.ts';
 import { useLiveCounters } from '../composables/useCounters.ts';
+import { useLinkDrops } from '../composables/useLinkDrops.ts';
 import { useEntryNotifications } from '../composables/useEntryNotifications.ts';
 import { useWebPush } from '../composables/useWebPush.ts';
 import { useOfflineSync } from '../composables/useOfflineSync.ts';
 import { usePrefs } from '../composables/usePrefs.ts';
+import { useSavingPages } from '../composables/useSavingPages.ts';
 import { useShortcutListener } from '../composables/useShortcuts.ts';
 import { NATIVE, shares } from '../platform/index.ts';
 import { supportsPublishing } from '../lib/server-url.ts';
@@ -47,9 +50,12 @@ useLiveCounters();
 useEntryNotifications();
 useWebPush();
 useOfflineSync();
+useLinkDrops();
+const saving = useSavingPages();
 
-// A page shared to the app, now or before signing in, is offered to subscribe to or publish;
-// servers that cannot publish pages open the subscribe dialog filled in.
+// A page shared to the app (or pasted or dropped on it), now or before signing in, is offered to
+// save, subscribe to, or publish; servers that cannot publish pages open the subscribe dialog
+// filled in.
 watch(
   shares.pending,
   async (pending) => {
@@ -75,6 +81,7 @@ const GOTO: Partial<Record<ShortcutAction, string>> = {
   gotoAll: '/all',
   gotoFresh: '/fresh',
   gotoStarred: '/starred',
+  gotoSaved: '/saved',
   gotoPublished: '/published',
   gotoRecentlyRead: '/read',
   gotoSettings: '/settings',
@@ -92,6 +99,10 @@ useShortcutListener((action) => {
       return true;
     case 'subscribe':
       ui.subscribeOpen = true;
+      return true;
+    case 'savePage':
+      if (!saving.value) return false;
+      ui.saveOpen = true;
       return true;
     case 'gotoTags':
       ui.tagPickerOpen = true;
@@ -115,6 +126,7 @@ useShortcutListener((action) => {
   </v-navigation-drawer>
   <router-view />
   <SubscribeDialog />
+  <SaveDialog />
   <PublishDialog />
   <SharedLinkDialog />
   <EditFeedDialog />

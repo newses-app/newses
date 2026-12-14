@@ -88,6 +88,14 @@ describe('adjustCounters', () => {
     expect(out.special.all).toBe(6);
   });
 
+  it('counts saved pages in Saved against servers that count them', () => {
+    const page = entry({ subscriptionId: null, saved: true });
+    const saving = { ...counters, special: { ...counters.special, saved: 2 } };
+    const read = [{ before: page, after: { ...page, unread: false } }];
+    expect(adjustCounters(saving, read, context).special).toMatchObject({ all: 5, saved: 1 });
+    expect(adjustCounters(counters, read, context).special).not.toHaveProperty('saved');
+  });
+
   it('leaves subscriptions hidden from All out of the All and Fresh counts', () => {
     const hiding: StreamContext = {
       ...context,

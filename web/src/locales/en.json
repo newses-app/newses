@@ -258,6 +258,7 @@
     "all": "All articles",
     "fresh": "Fresh",
     "starred": "Starred",
+    "saved": "Saved",
     "published": "Published",
     "kept": "Kept",
     "read": "Recently read"
@@ -281,6 +282,7 @@
     "fullText": "Full text",
     "fullTextShown": "Showing the article from its web page; press Full text again for the feed's version.",
     "empty": "No articles.",
+    "savedEmpty": "Pages you save to read later appear here. Save one with Add in the sidebar, by pasting or dropping a link into Newses, or with the Save to Newses bookmarklet in Settings → Sharing.",
     "selectPrompt": "Select an article to read it.",
     "notFound": "This article is no longer available.",
     "noContent": "This article has no content; open the original to read it.",
@@ -290,6 +292,7 @@
     "unstar": "Unstar",
     "publish": "Publish",
     "unpublish": "Unpublish",
+    "unsave": "Remove from Saved",
     "markRead": "Mark read",
     "markUnread": "Mark unread",
     "openOriginal": "Open original",
@@ -436,7 +439,9 @@
     "publishPage": "Publish a page",
     "publishPageHint": "Add any web page to your published feed, whether or not you subscribe to its site.",
     "bookmarklets": "Bookmarklets",
+    "bookmarkletsSaveHint": "Drag these to your browser's bookmarks bar. On any page, they open Newses ready to save the page to read later or publish it (with the text you selected), or to subscribe to its feed.",
     "bookmarkletsHint": "Drag these to your browser's bookmarks bar. On any page, they open Newses ready to publish the page (with the text you selected) or subscribe to its feed.",
+    "saveBookmarklet": "Save to Newses",
     "publishBookmarklet": "Publish in Newses",
     "subscribeBookmarklet": "Subscribe in Newses",
     "bookmarkletCode": "{name} code",
@@ -462,6 +467,7 @@
   },
   "sharedLink": {
     "title": "Shared page",
+    "save": "Save to read later",
     "subscribe": "Subscribe to its feed",
     "publish": "Publish the page",
     "to": "In {profile}",
@@ -476,6 +482,18 @@
     "textHint": "Leave empty to use the article on the page.",
     "submit": "Publish",
     "done": "Published {title}."
+  },
+  "save": {
+    "title": "Save a page",
+    "hint": "Keep any web page to read later in Saved. Only you see it unless you also publish it.",
+    "url": "Page address",
+    "pageTitle": "Title",
+    "pageTitleHint": "Leave empty to use the page's own title.",
+    "note": "Note",
+    "publish": "Also publish it",
+    "publishHint": "Adds the page to your published feed, which anyone with its address can read.",
+    "submit": "Save",
+    "done": "Saved {title}."
   },
   "reading": {
     "title": "Article text",
@@ -596,7 +614,11 @@
     "errorAt": "Failed {when}: {error}",
     "editNamed": "Edit {feed}",
     "refreshNamed": "Update {feed} now",
-    "position": "Position"
+    "position": "Position",
+    "add": "Add",
+    "addFeed": "Subscribe to a feed",
+    "addPage": "Save a page",
+    "publishPage": "Publish a page"
   },
   "feedDebug": {
     "title": "Test fetch",
@@ -1043,6 +1065,7 @@
       "refreshFeed": "Update feed",
       "toggleHideRead": "Show or hide read feeds",
       "subscribe": "Subscribe to a feed",
+      "savePage": "Save a page",
       "editFeed": "Edit feed",
       "catchUpFeed": "Mark feed as read",
       "catchUpAll": "Mark all as read",
@@ -1054,6 +1077,7 @@
       "gotoAll": "All articles",
       "gotoFresh": "Fresh",
       "gotoStarred": "Starred",
+      "gotoSaved": "Saved",
       "gotoPublished": "Published",
       "gotoRecentlyRead": "Recently read",
       "gotoSettings": "Settings",

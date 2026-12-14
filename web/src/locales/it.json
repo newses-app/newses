@@ -258,6 +258,7 @@
     "all": "Tutti gli articoli",
     "fresh": "Recenti",
     "starred": "Preferiti",
+    "saved": "Salvati",
     "published": "Pubblicati",
     "kept": "Conservati",
     "read": "Letti di recente"
@@ -281,6 +282,7 @@
     "fullText": "Testo completo",
     "fullTextShown": "L'articolo è preso dalla sua pagina web; premi di nuovo Testo completo per la versione del feed.",
     "empty": "Nessun articolo.",
+    "savedEmpty": "Qui compaiono le pagine che salvi per leggerle dopo. Salvane una con Aggiungi nella barra laterale, incollando o trascinando un link in Newses, oppure con il segnalibro «Salva in Newses» in Impostazioni → Condivisione.",
     "selectPrompt": "Seleziona un articolo per leggerlo.",
     "notFound": "Questo articolo non è più disponibile.",
     "noContent": "Questo articolo non ha contenuto; apri l'originale per leggerlo.",
@@ -290,6 +292,7 @@
     "unstar": "Rimuovi dai preferiti",
     "publish": "Pubblica",
     "unpublish": "Annulla pubblicazione",
+    "unsave": "Rimuovi dai salvati",
     "markRead": "Segna come letto",
     "markUnread": "Segna come non letto",
     "openOriginal": "Apri originale",
@@ -436,7 +439,9 @@
     "publishPage": "Pubblica una pagina",
     "publishPageHint": "Aggiungi qualsiasi pagina web al tuo feed pubblicato, anche senza un'iscrizione al suo sito.",
     "bookmarklets": "Bookmarklet",
+    "bookmarkletsSaveHint": "Trascinali nella barra dei segnalibri del browser. Su qualsiasi pagina aprono Newses, pronto a salvare la pagina per leggerla dopo, a pubblicarla (con il testo selezionato) o a iscriversi al suo feed.",
     "bookmarkletsHint": "Trascinali nella barra dei segnalibri del browser. Su qualsiasi pagina aprono Newses, pronto a pubblicare la pagina (con il testo selezionato) o a iscriversi al suo feed.",
+    "saveBookmarklet": "Salva in Newses",
     "publishBookmarklet": "Pubblica in Newses",
     "subscribeBookmarklet": "Iscriviti in Newses",
     "bookmarkletCode": "Codice di {name}",
@@ -462,6 +467,7 @@
   },
   "sharedLink": {
     "title": "Pagina condivisa",
+    "save": "Salva per leggere dopo",
     "subscribe": "Iscriviti al suo feed",
     "publish": "Pubblica la pagina",
     "to": "In {profile}",
@@ -476,6 +482,18 @@
     "textHint": "Lascia vuoto per usare l'articolo della pagina.",
     "submit": "Pubblica",
     "done": "Pubblicato: {title}."
+  },
+  "save": {
+    "title": "Salva una pagina",
+    "hint": "Conserva qualsiasi pagina web in Salvati per leggerla dopo. La vedi solo tu, a meno che non la pubblichi anche.",
+    "url": "Indirizzo della pagina",
+    "pageTitle": "Titolo",
+    "pageTitleHint": "Lascia vuoto per usare il titolo della pagina.",
+    "note": "Nota",
+    "publish": "Pubblicala anche",
+    "publishHint": "Aggiunge la pagina al tuo feed pubblicato, che chiunque abbia l'indirizzo può leggere.",
+    "submit": "Salva",
+    "done": "Salvato: {title}."
   },
   "reading": {
     "title": "Testo dell'articolo",
@@ -596,7 +614,11 @@
     "errorAt": "Errore {when}: {error}",
     "editNamed": "Modifica {feed}",
     "refreshNamed": "Aggiorna ora {feed}",
-    "position": "Posizione"
+    "position": "Posizione",
+    "add": "Aggiungi",
+    "addFeed": "Iscriviti a un feed",
+    "addPage": "Salva una pagina",
+    "publishPage": "Pubblica una pagina"
   },
   "feedDebug": {
     "title": "Prova di recupero",
@@ -1043,6 +1065,7 @@
       "refreshFeed": "Aggiorna feed",
       "toggleHideRead": "Mostra o nascondi i feed letti",
       "subscribe": "Iscriviti a un feed",
+      "savePage": "Salva una pagina",
       "editFeed": "Modifica feed",
       "catchUpFeed": "Segna il feed come letto",
       "catchUpAll": "Segna tutto come letto",
@@ -1054,6 +1077,7 @@
       "gotoAll": "Tutti gli articoli",
       "gotoFresh": "Recenti",
       "gotoStarred": "Preferiti",
+      "gotoSaved": "Salvati",
       "gotoPublished": "Pubblicati",
       "gotoRecentlyRead": "Letti di recente",
       "gotoSettings": "Impostazioni",

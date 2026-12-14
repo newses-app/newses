@@ -258,6 +258,7 @@
     "all": "Alle Artikel",
     "fresh": "Aktuell",
     "starred": "Favoriten",
+    "saved": "Gespeichert",
     "published": "Veröffentlicht",
     "kept": "Aufbewahrt",
     "read": "Zuletzt gelesen"
@@ -281,6 +282,7 @@
     "fullText": "Volltext",
     "fullTextShown": "Der Artikel wird von seiner Webseite angezeigt; wähle erneut Volltext für die Version des Feeds.",
     "empty": "Keine Artikel.",
+    "savedEmpty": "Seiten, die du zum späteren Lesen speicherst, erscheinen hier. Speichere eine mit Hinzufügen in der Seitenleiste, indem du einen Link in Newses einfügst oder hineinziehst, oder mit dem Lesezeichen „In Newses speichern“ unter Einstellungen → Teilen.",
     "selectPrompt": "Wähle einen Artikel aus, um ihn zu lesen.",
     "notFound": "Dieser Artikel ist nicht mehr verfügbar.",
     "noContent": "Dieser Artikel hat keinen Inhalt; öffne das Original, um ihn zu lesen.",
@@ -290,6 +292,7 @@
     "unstar": "Aus Favoriten entfernen",
     "publish": "Veröffentlichen",
     "unpublish": "Nicht mehr veröffentlichen",
+    "unsave": "Aus Gespeichert entfernen",
     "markRead": "Als gelesen markieren",
     "markUnread": "Als ungelesen markieren",
     "openOriginal": "Original öffnen",
@@ -436,7 +439,9 @@
     "publishPage": "Seite veröffentlichen",
     "publishPageHint": "Füge deinem veröffentlichten Feed eine beliebige Webseite hinzu, ob du die Website abonniert hast oder nicht.",
     "bookmarklets": "Bookmarklets",
+    "bookmarkletsSaveHint": "Zieh diese in die Lesezeichenleiste deines Browsers. Auf jeder Seite öffnen sie Newses, bereit, die Seite zum späteren Lesen zu speichern oder (mit dem markierten Text) zu veröffentlichen oder ihren Feed zu abonnieren.",
     "bookmarkletsHint": "Zieh diese in die Lesezeichenleiste deines Browsers. Auf jeder Seite öffnen sie Newses, bereit, die Seite (mit dem markierten Text) zu veröffentlichen oder ihren Feed zu abonnieren.",
+    "saveBookmarklet": "In Newses speichern",
     "publishBookmarklet": "In Newses veröffentlichen",
     "subscribeBookmarklet": "In Newses abonnieren",
     "bookmarkletCode": "Code von {name}",
@@ -462,6 +467,7 @@
   },
   "sharedLink": {
     "title": "Geteilte Seite",
+    "save": "Zum späteren Lesen speichern",
     "subscribe": "Ihren Feed abonnieren",
     "publish": "Seite veröffentlichen",
     "to": "In {profile}",
@@ -476,6 +482,18 @@
     "textHint": "Leer lassen, um den Artikel auf der Seite zu verwenden.",
     "submit": "Veröffentlichen",
     "done": "{title} veröffentlicht."
+  },
+  "save": {
+    "title": "Seite speichern",
+    "hint": "Bewahre jede Webseite unter Gespeichert auf, um sie später zu lesen. Nur du siehst sie, außer du veröffentlichst sie auch.",
+    "url": "Seitenadresse",
+    "pageTitle": "Titel",
+    "pageTitleHint": "Leer lassen, um den Titel der Seite zu verwenden.",
+    "note": "Notiz",
+    "publish": "Auch veröffentlichen",
+    "publishHint": "Fügt die Seite deinem veröffentlichten Feed hinzu, den alle lesen können, die seine Adresse kennen.",
+    "submit": "Speichern",
+    "done": "{title} gespeichert."
   },
   "reading": {
     "title": "Artikeltext",
@@ -596,7 +614,11 @@
     "errorAt": "Fehlgeschlagen {when}: {error}",
     "editNamed": "{feed} bearbeiten",
     "refreshNamed": "{feed} jetzt abrufen",
-    "position": "Position"
+    "position": "Position",
+    "add": "Hinzufügen",
+    "addFeed": "Feed abonnieren",
+    "addPage": "Seite speichern",
+    "publishPage": "Seite veröffentlichen"
   },
   "feedDebug": {
     "title": "Testabruf",
@@ -1043,6 +1065,7 @@
       "refreshFeed": "Feed abrufen",
       "toggleHideRead": "Gelesene Feeds ein- oder ausblenden",
       "subscribe": "Feed abonnieren",
+      "savePage": "Seite speichern",
       "editFeed": "Feed bearbeiten",
       "catchUpFeed": "Feed als gelesen markieren",
       "catchUpAll": "Alle als gelesen markieren",
@@ -1054,6 +1077,7 @@
       "gotoAll": "Alle Artikel",
       "gotoFresh": "Aktuell",
       "gotoStarred": "Favoriten",
+      "gotoSaved": "Gespeichert",
       "gotoPublished": "Veröffentlicht",
       "gotoRecentlyRead": "Zuletzt gelesen",
       "gotoSettings": "Einstellungen",

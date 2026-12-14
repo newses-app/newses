@@ -5,6 +5,7 @@ import { profileLabel } from '@newses/shared/client';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useReturnFocus } from '../../composables/useReturnFocus.ts';
+import { useSavingPages } from '../../composables/useSavingPages.ts';
 import { connection, NATIVE, shares } from '../../platform/index.ts';
 import { switchProfile } from '../../platform/profiles.ts';
 import { useUiStore } from '../../stores/ui.ts';
@@ -19,6 +20,7 @@ const open = computed({
   },
 });
 const restoreFocus = useReturnFocus(() => open.value);
+const saving = useSavingPages();
 
 /** The page goes to the active profile; with others signed in, the reader can move it to one. */
 const target = computed(() => (NATIVE ? connection.activeProfile() : null));
@@ -38,6 +40,14 @@ function subscribe() {
   ui.subscribeUrl = ui.sharedLink?.url ?? null;
   ui.sharedLink = null;
   ui.subscribeOpen = true;
+}
+
+function save() {
+  const link = ui.sharedLink;
+  ui.sharedLink = null;
+  if (!link) return;
+  ui.saveDraft = { url: link.url, title: link.title };
+  ui.saveOpen = true;
 }
 
 function publish() {
@@ -87,8 +97,15 @@ function publish() {
         <v-btn @click="open = false">{{ t('common.cancel') }}</v-btn>
         <v-spacer />
         <v-btn variant="tonal" @click="subscribe">{{ t('sharedLink.subscribe') }}</v-btn>
-        <v-btn color="primary" variant="flat" @click="publish">
+        <v-btn
+          :variant="saving ? 'tonal' : 'flat'"
+          :color="saving ? undefined : 'primary'"
+          @click="publish"
+        >
           {{ t('sharedLink.publish') }}
+        </v-btn>
+        <v-btn v-if="saving" color="primary" variant="flat" @click="save">
+          {{ t('sharedLink.save') }}
         </v-btn>
       </v-card-actions>
     </v-card>

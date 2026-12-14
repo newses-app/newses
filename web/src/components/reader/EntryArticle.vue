@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Entry, EntryState } from '@newses/shared';
 import {
+  mdiBookmarkRemoveOutline,
   mdiEmailFastOutline,
   mdiEmailMarkAsUnread,
   mdiEmailOpenOutline,
@@ -196,6 +197,14 @@ async function toggleFullText() {
           @click="emit('change', { published: !entry.published })"
         >
           {{ entry.published ? t('entries.unpublish') : t('entries.publish') }}
+        </v-btn>
+        <v-btn
+          v-if="entry.saved"
+          size="small"
+          :prepend-icon="mdiBookmarkRemoveOutline"
+          @click="emit('change', { saved: false, unread: false })"
+        >
+          {{ t('entries.unsave') }}
         </v-btn>
         <v-btn
           size="small"

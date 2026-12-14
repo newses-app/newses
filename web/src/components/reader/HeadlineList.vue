@@ -28,6 +28,8 @@ const props = defineProps<{
   returnedFrom: number | null;
   /** Whether the list is reloading from the server. */
   reloading: boolean;
+  /** What an empty list says, in place of the usual text. */
+  emptyText?: string | undefined;
 }>();
 const emit = defineEmits<{
   loadMore: [];
@@ -162,7 +164,9 @@ const link = (entry: Entry) => ({
         </div>
       </div>
     </v-list>
-    <p v-else-if="!loading" class="pa-6 text-medium-emphasis">{{ t('entries.empty') }}</p>
+    <p v-else-if="!loading" class="pa-6 text-medium-emphasis">
+      {{ emptyText ?? t('entries.empty') }}
+    </p>
     <div ref="sentinel" class="pa-2 d-flex justify-center">
       <v-progress-circular
         v-if="loading"

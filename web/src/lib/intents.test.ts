@@ -3,6 +3,7 @@ import {
   bookmarklets,
   MAX_BOOKMARKLET_TEXT,
   publishDraftFrom,
+  saveDraftFrom,
   sharedLinkFrom,
   subscribeUrlFrom,
 } from './intents.ts';
@@ -33,6 +34,23 @@ describe('intent addresses', () => {
     expect(
       publishDraftFrom({ url: 'https://a.example/', text: 'x'.repeat(200_000) })?.text,
     ).toHaveLength(100_000);
+  });
+
+  it('fill in the save dialog, with the selected text as the note', () => {
+    expect(saveDraftFrom({ url: ' https://a.example/x ', title: 'T', text: 'Quote' })).toEqual({
+      url: 'https://a.example/x',
+      title: 'T',
+      note: 'Quote',
+    });
+    expect(saveDraftFrom({ url: 'https://a.example/' })).toEqual({
+      url: 'https://a.example/',
+      title: null,
+      note: null,
+    });
+    expect(saveDraftFrom({ title: 'No address' })).toBeNull();
+    expect(
+      saveDraftFrom({ url: 'https://a.example/', text: 'x'.repeat(20_000) })?.note,
+    ).toHaveLength(10_000);
   });
 
   it('fill in the subscribe dialog', () => {
@@ -67,6 +85,13 @@ describe('bookmarklets', () => {
     const [[selected] = []] = run(marks.publish, { ...page, selection: 'y'.repeat(5000) });
     const text = new URL(String(selected)).searchParams.get('text');
     expect(text).toHaveLength(MAX_BOOKMARKLET_TEXT);
+  });
+
+  it('open the save dialog for the page, with its title and selected text', () => {
+    const [[url] = []] = run(marks.save, { ...page, selection: 'A quote' });
+    expect(url).toBe(
+      "https://reader.example/it's/save?url=https%3A%2F%2Fblog.example%2Fpost%3Fa%3D1%26b%3D2&title=A%20post%20%26%20more&text=A%20quote",
+    );
   });
 
   it('open the subscribe dialog for the page', () => {

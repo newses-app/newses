@@ -124,6 +124,7 @@ export interface HeadlineRow extends Record<string, unknown> {
   unread: boolean;
   starred: boolean;
   published: boolean;
+  saved: boolean;
   score: number;
   note: string | null;
   labels: number[];
@@ -157,7 +158,7 @@ const FEED_TITLE = sql`coalesce(s.title,
 export const headlineColumns = (withContent: boolean) => sql`
   ue.id, ue.entry_id, ue.subscription_id, ${FEED_TITLE} AS feed_title,
   e.title, e.link, e.author, e.lang, ${iso(sql`e.published_at`)} AS published_at,
-  ${iso(sql`ue.sort_at`)} AS sort_at, ue.unread, ue.starred, ue.published, ue.score, ue.note,
+  ${iso(sql`ue.sort_at`)} AS sort_at, ue.unread, ue.starred, ue.published, ue.saved, ue.score, ue.note,
   ue.share_id, ${iso(sql`ue.read_at`)} AS read_at, ${CONTENT_VERSION} AS content_version,
   array(SELECT el.label_id FROM entry_labels el WHERE el.user_entry_id = ue.id ORDER BY 1) AS labels,
   array(SELECT et.tag FROM entry_tags et WHERE et.user_entry_id = ue.id ORDER BY 1) AS tags,
@@ -182,6 +183,7 @@ export function toEntry(row: HeadlineRow): Entry {
     unread: row.unread,
     starred: row.starred,
     published: row.published,
+    saved: row.saved,
     score: row.score,
     note: row.note,
     labels: row.labels,
@@ -244,7 +246,7 @@ function filters(options: Pick<ListOptions, 'flags' | 'sortedFrom' | 'sortedBefo
 const NOT_CREDENTIALED = sql` AND NOT EXISTS (
   SELECT 1 FROM feed_sources cfs WHERE cfs.id = e.feed_source_id AND cfs.auth_login IS NOT NULL)`;
 
-const STATE_FLAGS = ['unread', 'starred', 'published', 'score'] as const;
+const STATE_FLAGS = ['unread', 'starred', 'published', 'saved', 'score'] as const;
 type StateFlag = (typeof STATE_FLAGS)[number];
 
 export class EntryService {
@@ -502,11 +504,16 @@ export class EntryService {
       set.published = state.published;
       differs.push(ne(userEntries.published, state.published));
     }
+    if (state.saved !== undefined) {
+      set.saved = state.saved;
+      differs.push(ne(userEntries.saved, state.saved));
+    }
     if (state.score !== undefined) {
       set.score = state.score;
       differs.push(ne(userEntries.score, state.score));
     }
     if (differs.length === 0 || ids.length === 0) return 0;
+    if (state.saved) await this.#assertPages(userId, ids);
     const updated = await this.#db
       .update(userEntries)
       .set(set)
@@ -530,10 +537,12 @@ export class EntryService {
   ): Promise<{ updated: number; conflicts: StateConflict[] }> {
     const flags = STATE_FLAGS.filter((f) => state[f] !== undefined);
     if (flags.length === 0 || ids.length === 0) return { updated: 0, conflicts: [] };
+    if (state.saved) await this.#assertPages(userId, ids);
     const column = {
       unread: userEntries.unread,
       starred: userEntries.starred,
       published: userEntries.published,
+      saved: userEntries.saved,
       score: userEntries.score,
     };
     const value = (flag: StateFlag, v: boolean | number | undefined) =>
@@ -554,6 +563,7 @@ export class EntryService {
                 unread: userEntries.unread,
                 starred: userEntries.starred,
                 published: userEntries.published,
+                saved: userEntries.saved,
                 score: userEntries.score,
               })
               .from(userEntries)
@@ -578,6 +588,18 @@ export class EntryService {
       updated,
       conflicts: conflicts.map(({ id, ...current }) => ({ id, current })),
     };
+  }
+
+  /** Only pages are saved: refuses ids of the user's entries that are not pages. */
+  async #assertPages(userId: number, ids: number[]): Promise<void> {
+    const result = await this.#db.execute<{ id: string }>(sql`
+      SELECT ue.id FROM user_entries ue
+      JOIN entries e ON e.id = ue.entry_id
+      JOIN feed_sources fs ON fs.id = e.feed_source_id
+      WHERE ue.user_id = ${userId} AND ue.id = ANY(${sql.param(ids)}::bigint[])
+        AND fs.url <> ${PAGES_SOURCE_URL}
+      LIMIT 1`);
+    if (result.rows.length > 0) throw new DomainError('invalid_input', 'Only pages can be saved');
   }
 
   /** Flips one flag on the user's entries; returns how many changed. */

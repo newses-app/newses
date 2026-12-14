@@ -79,6 +79,10 @@ const editing = useTreeEditing();
 
 const streamKey = computed<StreamKey>(() => String(route.params.stream));
 const stream = computed(() => parseStream(streamKey.value));
+/** Saved says how pages get there. */
+const emptyText = computed(() =>
+  stream.value.special === 'saved' ? t('entries.savedEmpty') : undefined,
+);
 const entryId = computed(() => (route.params.entry ? Number(route.params.entry) : null));
 const q = computed(() =>
   typeof route.query.q === 'string' && route.query.q ? route.query.q : null,
@@ -714,6 +718,7 @@ const showArticle = computed(() => panes.value.article);
           :has-more="list.hasNextPage.value"
           :loading="loading"
           :reloading="reloading"
+          :empty-text="emptyText"
           @load-more="list.fetchNextPage()"
           @reload="reloadList"
           @select="(entry) => open(entry, entryId !== null)"
@@ -731,6 +736,7 @@ const showArticle = computed(() => panes.value.article);
           :position="listPosition"
           :returned-from="returnedFrom"
           :reloading="reloading"
+          :empty-text="emptyText"
           @load-more="list.fetchNextPage()"
           @reload="reloadList"
           @save-position="(position) => (listPosition = position)"

@@ -1,5 +1,6 @@
 import type {
   ApiClient,
+  Counters,
   Entry,
   EntryListQuery,
   ServerInfo,
@@ -159,6 +160,11 @@ async function bootstrap(options: SyncOptions): Promise<void> {
   for (const s of hidden)
     unread += await load({ subscriptionId: s.id, view: 'unread' }, limits.unread - unread);
   await load({ special: 'starred', view: 'all' }, limits.starred);
+  // Saved pages, from servers that count them (API 1.21), within the starred cap.
+  const counters = results[snapshots.findIndex(([name]) => name === 'counters')] as
+    Counters | undefined;
+  if (counters?.special.saved !== undefined)
+    await load({ special: 'saved', view: 'all' }, limits.starred);
   await load({ special: 'recentlyRead', view: 'all' }, limits.read);
   await db.meta.put({ key: TOKEN_KEY, value: next });
   await followChanges(options, next);
@@ -229,7 +235,8 @@ export async function pruneStore(
   const all = (index: '[unread+sortAt]' | '[starred+sortAt]') =>
     db.entries.where(index).between([1, Dexie.minKey], [1, Dexie.maxKey]);
   const overflow = (ids: number[], cap: number) => ids.slice(0, Math.max(0, ids.length - cap));
-  const notKept = (e: { unread: number; starred: number }) => e.unread === 0 && e.starred === 0;
+  const notKept = (e: { unread: number; starred: number; saved?: boolean | undefined }) =>
+    e.unread === 0 && e.starred === 0 && e.saved !== true;
   const [stale, unread, starred, read] = await Promise.all([
     db.entries.where('readAt').below(readCutoff(now, limits)).filter(notKept).primaryKeys(),
     all('[unread+sortAt]')

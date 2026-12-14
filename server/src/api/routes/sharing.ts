@@ -5,30 +5,31 @@ import {
   generatedFeedStreamSchema,
   publishedFeedResponseSchema,
   publishPageRequestSchema,
+  savePageRequestSchema,
   shareResponseSchema,
 } from '@newses/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type { AccessKeyService } from '../../core/entries/access-keys.ts';
 import type { EntryService } from '../../core/entries/entries.ts';
-import type { PublishedPageService } from '../../core/feeds/published-pages.ts';
+import type { PageService } from '../../core/feeds/page-service.ts';
 import type { ArticleMailService } from '../../core/mail/index.ts';
 import { requireAuth, requireUser } from '../auth.ts';
 
 const idParams = z.object({ id: z.coerce.number().int() });
 
 /**
- * Share links, the published feed's key, generated feeds, and published pages; the public side is
- * in `public.ts`.
+ * Share links, the published feed's key, generated feeds, and pages from outside the feeds, saved
+ * or published; the public side is in `public.ts`.
  */
 export const sharingRoutes: FastifyPluginAsyncZod<{
   entries: EntryService;
   accessKeys: AccessKeyService;
-  publishedPages: PublishedPageService;
+  pages: PageService;
   articleMail: ArticleMailService;
   /** Origin of links and proxied images in mail; null uses each request's origin. */
   publicUrl: string | null;
-}> = (app, { entries, accessKeys, publishedPages, articleMail, publicUrl }) => {
+}> = (app, { entries, accessKeys, pages, articleMail, publicUrl }) => {
   app.addHook('preHandler', requireUser);
 
   app.put(
@@ -107,7 +108,18 @@ export const sharingRoutes: FastifyPluginAsyncZod<{
     { schema: { body: publishPageRequestSchema, response: { 200: entrySchema } } },
     async (request) => {
       const userId = requireAuth(request).user.id;
-      const id = await publishedPages.publish(userId, request.body);
+      const id = await pages.publish(userId, request.body);
+      const { content, fullContent, enclosures, ...entry } = await entries.get(userId, id);
+      return entry;
+    },
+  );
+
+  app.post(
+    '/pages',
+    { schema: { body: savePageRequestSchema, response: { 200: entrySchema } } },
+    async (request) => {
+      const userId = requireAuth(request).user.id;
+      const id = await pages.save(userId, request.body);
       const { content, fullContent, enclosures, ...entry } = await entries.get(userId, id);
       return entry;
     },

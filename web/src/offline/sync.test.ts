@@ -73,7 +73,11 @@ const LISTS: Record<string, Handler> = {
   'GET /categories': () => [],
   'GET /labels': () => [],
   'GET /themes': () => [],
-  'GET /counters': () => ({ subscriptions: [] }),
+  // A server before saved pages: no Saved count.
+  'GET /counters': () => ({
+    subscriptions: [],
+    special: { all: 0, fresh: 0, starred: 0, published: 0 },
+  }),
   'GET /tags': () => [],
 };
 
@@ -92,6 +96,10 @@ describe('syncStore', () => {
   it('bootstraps from a token taken first, pages the lists, then follows changes', async () => {
     const { api, asked } = fakeServer({
       ...LISTS,
+      'GET /counters': () => ({
+        subscriptions: [],
+        special: { all: 0, fresh: 0, starred: 0, published: 0, saved: 1 },
+      }),
       'GET /sync/token': () => ({ next: 'T0' }),
       'GET /entries': (url) => {
         const special = url.searchParams.get('special');
@@ -102,6 +110,13 @@ describe('syncStore', () => {
         if (special === 'starred')
           return {
             entries: [entry(3, { unread: false, starred: true, readAt: daysAgo(40) })],
+            cursor: null,
+            view: 'all',
+          };
+        // Read long ago, and kept as it is saved.
+        if (special === 'saved')
+          return {
+            entries: [entry(7, { unread: false, saved: true, readAt: daysAgo(40) })],
             cursor: null,
             view: 'all',
           };
@@ -123,11 +138,12 @@ describe('syncStore', () => {
       'GET /entries?special=all&view=unread&limit=200',
       'GET /entries?special=all&view=unread&limit=200&cursor=c1',
       'GET /entries?special=starred&view=all&limit=200',
+      'GET /entries?special=saved&view=all&limit=200',
       'GET /entries?special=recentlyRead&view=all&limit=200',
     ]);
     expect(asked.at(-1)).toBe('GET /sync?since=T0&limit=1000');
     // Read nine days ago: past the seven kept.
-    expect((await db.entries.toCollection().primaryKeys()).sort()).toEqual([1, 2, 3, 4, 6]);
+    expect((await db.entries.toCollection().primaryKeys()).sort()).toEqual([1, 2, 3, 4, 6, 7]);
     expect(await readQuery(db, 'session')).toMatchObject({ user: { id: 1 }, csrfToken: null });
     expect((await db.meta.get('syncToken'))?.value).toBe('T2');
   });

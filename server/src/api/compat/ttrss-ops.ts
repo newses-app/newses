@@ -585,7 +585,7 @@ export function ttrssOps({ entries: entryServices, feeds, prefs }: TtrssDeps): T
         // TTRSS strips tags from the title and content; values too long are cut, not refused.
         const title = textOfHtml(stringParam(params, 'title') ?? '');
         const text = textOfHtml(stringParam(params, 'content') ?? '');
-        await feeds.publishedPages.publish(userOf(context), {
+        await feeds.pages.publish(userOf(context), {
           url,
           title: title?.slice(0, MAX_PAGE_TITLE_LENGTH) ?? null,
           text: text?.slice(0, MAX_PAGE_TEXT_LENGTH) ?? null,

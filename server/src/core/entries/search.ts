@@ -37,6 +37,7 @@ const FLAG_COLUMNS = {
   unread: sql`ue.unread`,
   starred: sql`ue.starred`,
   published: sql`ue.published`,
+  saved: sql`ue.saved`,
 };
 
 function condition(filter: SearchFilter, context: SearchContext): SQL {
