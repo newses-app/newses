@@ -31,7 +31,17 @@ export interface Statement {
 const HEADLINE_TEXT = 300;
 
 const TIMES = ['published_at', 'source_updated_at', 'fetched_at', 'sort_at', 'archived_at'];
-const PLAIN = ['id', 'feed_url', 'feed_title', 'guid', 'link', 'title', 'author', 'lang'];
+const PLAIN = [
+  'id',
+  'feed_url',
+  'feed_title',
+  'guid',
+  'link',
+  'title',
+  'author',
+  'lang',
+  'comments_url',
+];
 
 /**
  * Rows matching `where`, one per feed URL and GUID (the one archived last), in the archive's
@@ -185,6 +195,7 @@ export function parseRow(row: Record<string, unknown>): ArchiveRow {
     feedTitle: text(row.feed_title),
     guid: String(row.guid),
     link: text(row.link),
+    commentsUrl: text(row.comments_url),
     title: text(row.title),
     author: text(row.author),
     content: text(row.content),

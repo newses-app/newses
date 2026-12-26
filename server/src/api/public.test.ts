@@ -16,7 +16,13 @@ const fetcher = new FakeFetcher().set('https://food.example/rss', {
       description: '<p>Crispy</p><img src="https://img.example/fish.png">',
       pubDate: daysAgo(2),
     },
-    { guid: '2', title: 'Soup', description: 'Hot', pubDate: daysAgo(1) },
+    {
+      guid: '2',
+      title: 'Soup',
+      description: 'Hot',
+      pubDate: daysAgo(1),
+      comments: 'https://talk.example/soup?a=1&amp;b=2',
+    },
   ]),
 });
 
@@ -475,5 +481,123 @@ describe('legacy TTRSS public URLs', () => {
       '/public.php',
     ])
       expect((await app.inject({ url })).statusCode).toBe(404);
+  });
+});
+
+describe('where public articles are from', () => {
+  const SECRET = 't0ken';
+  const UNTITLED = `https://private.example/feeds/${SECRET}`;
+  let carol: typeof alice;
+  let key: string;
+
+  const post = (method: 'POST' | 'PUT' | 'PATCH', url: string, payload?: object) =>
+    app.inject({
+      method,
+      url: `/api/v1${url}`,
+      headers: carol.headers,
+      ...(payload && { payload }),
+    });
+
+  async function entryOf(subscriptionId: number) {
+    const res = await app.inject({
+      url: `/api/v1/entries?subscriptionId=${String(subscriptionId)}`,
+      headers: carol.headers,
+    });
+    return res.json<{ entries: { id: number }[] }>().entries[0]?.id ?? 0;
+  }
+
+  async function publishFrom(url: string) {
+    const subscription = await post('POST', '/subscriptions', { url });
+    const { id } = subscription.json<{ subscription: { id: number } }>().subscription;
+    const entry = await entryOf(id);
+    await post('PATCH', `/entries/${String(entry)}`, { published: true });
+    return { subscription: id, entry };
+  }
+
+  const feed = async () => (await app.inject({ url: `/public/feeds/${key}` })).body;
+
+  beforeAll(async () => {
+    carol = await signIn('carol');
+    const res = await app.inject({ url: '/api/v1/published-feed', headers: carol.headers });
+    ({ key } = res.json<{ key: string }>());
+    const item = (title: string) => [
+      { guid: title, title, link: `https://linked.example/${title}`, pubDate: daysAgo(1) },
+    ];
+    fetcher
+      .set('https://links.example/rss', {
+        body: rss('Links &amp; more', 'https://links.example/new?s=1', item('one')),
+      })
+      // Untitled, and giving its own address as its site's.
+      .set(UNTITLED, { body: rss('', UNTITLED, item('two')) });
+  });
+
+  it('names the feed, as the user does, and its site in <source>', async () => {
+    const { subscription } = await publishFrom('https://links.example/rss');
+    expect(await feed()).toMatch(
+      /<source url="https:\/\/links\.example\/new">\s*<!\[CDATA\[Links & more\]\]>\s*<\/source>/,
+    );
+    await post('PATCH', `/subscriptions/${String(subscription)}`, { title: 'My links' });
+    expect(await feed()).toContain('<source url="https://links.example/new">My links</source>');
+
+    const generated = await post('PUT', '/generated-feeds', { subscriptionId: subscription });
+    const { key: stream } = generated.json<{ key: string }>();
+    expect((await app.inject({ url: `/public/feeds/${stream}` })).body).toContain(
+      '<source url="https://links.example/new">My links</source>',
+    );
+  });
+
+  it("links to an article's comments, in the feed and on its share page", async () => {
+    const id = await publishFrom('https://food.example/rss').then(({ entry }) => entry);
+    const xml = await feed();
+    expect(xml.match(/<comments>/g)).toHaveLength(1);
+    expect(xml).toMatch(
+      /<comments>\s*<!\[CDATA\[https:\/\/talk\.example\/soup\?a=1&b=2\]\]>\s*<\/comments>/,
+    );
+    const share = await post('PUT', `/entries/${String(id)}/share`);
+    const page = await app.inject({
+      url: `/public/share/${share.json<{ shareId: string }>().shareId}`,
+    });
+    expect(page.body).toContain('<a href="https://talk.example/soup?a=1&amp;b=2"');
+  });
+
+  it('gives the site of a published page', async () => {
+    await post('POST', '/published-feed/pages', {
+      url: 'https://blog.example:8443/post?id=1',
+      title: 'A page',
+      text: 'Text',
+    });
+    expect(await feed()).toContain(
+      '<source url="https://blog.example:8443/">blog.example</source>',
+    );
+  });
+
+  it('never shows the address of an untitled feed', async () => {
+    const { subscription, entry } = await publishFrom(UNTITLED);
+    const published = await feed();
+    expect(published).toContain('https://linked.example/two');
+    expect(published).not.toContain(SECRET);
+
+    const share = await post('PUT', `/entries/${String(entry)}/share`);
+    const page = await app.inject({
+      url: `/public/share/${share.json<{ shareId: string }>().shareId}`,
+    });
+    expect(page.statusCode).toBe(200);
+    expect(page.body).not.toContain(SECRET);
+
+    const generated = await post('PUT', '/generated-feeds', { subscriptionId: subscription });
+    // Its owner still sees which feed it is.
+    expect(generated.json()).toMatchObject({ title: UNTITLED });
+    const stream = await app.inject({
+      url: `/public/feeds/${generated.json<{ key: string }>().key}`,
+    });
+    expect(stream.body).toContain('<title>(untitled)</title>');
+    expect(stream.body).toContain('https://linked.example/two');
+    expect(stream.body).not.toContain(SECRET);
+
+    // Named by the user, it has a name to give, and its site's origin only.
+    await post('PATCH', `/subscriptions/${String(subscription)}`, { title: 'Mine' });
+    const named = await feed();
+    expect(named).toContain('<source url="https://private.example/">Mine</source>');
+    expect(named).not.toContain(SECRET);
   });
 });

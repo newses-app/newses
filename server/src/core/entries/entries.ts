@@ -13,6 +13,7 @@ import type { Db } from '../../db/client.ts';
 import { enclosures, userEntries } from '../../db/schema.ts';
 import { assertMaxLength, DomainError } from '../errors.ts';
 import { PAGES_SOURCE_URL } from '../feeds/pages.ts';
+import { httpUrl, publicSiteUrl } from '../feeds/url.ts';
 import type { Realtime } from '../ports.ts';
 import { shownCondition, streamCondition } from './streams.ts';
 import { entrySearch, searchLanguages } from './search.ts';
@@ -59,6 +60,14 @@ export interface ListOptions {
   sortedBefore?: Date | undefined;
   /** Leave out entries of feeds read with credentials, for lists anyone with a link can read. */
   withoutCredentialed?: boolean | undefined;
+}
+
+/** Where an entry is from, as anyone may see it: never its feed's address. */
+export interface PublicSource {
+  /** The feed as the user named it, else as it names itself; a page's host. */
+  name: string | null;
+  /** The site's address. */
+  url: string | null;
 }
 
 export interface EntryFlags {
@@ -117,6 +126,7 @@ export interface HeadlineRow extends Record<string, unknown> {
   feed_title: string | null;
   title: string | null;
   link: string | null;
+  comments_url: string | null;
   author: string | null;
   lang: string | null;
   published_at: string | null;
@@ -157,7 +167,7 @@ const FEED_TITLE = sql`coalesce(s.title,
 /** Headline columns of `user_entries ue` joined as in `HEADLINE_FROM`. */
 export const headlineColumns = (withContent: boolean) => sql`
   ue.id, ue.entry_id, ue.subscription_id, ${FEED_TITLE} AS feed_title,
-  e.title, e.link, e.author, e.lang, ${iso(sql`e.published_at`)} AS published_at,
+  e.title, e.link, e.comments_url, e.author, e.lang, ${iso(sql`e.published_at`)} AS published_at,
   ${iso(sql`ue.sort_at`)} AS sort_at, ue.unread, ue.starred, ue.published, ue.saved, ue.score, ue.note,
   ue.share_id, ${iso(sql`ue.read_at`)} AS read_at, ${CONTENT_VERSION} AS content_version,
   array(SELECT el.label_id FROM entry_labels el WHERE el.user_entry_id = ue.id ORDER BY 1) AS labels,
@@ -176,6 +186,7 @@ export function toEntry(row: HeadlineRow): Entry {
     feedTitle: row.feed_title,
     title: row.title,
     link: row.link,
+    commentsUrl: row.comments_url,
     author: row.author,
     lang: row.lang,
     publishedAt: row.published_at,
@@ -700,6 +711,36 @@ export class EntryService {
     const entry = toEntry(row);
     await this.#attachEnclosures([row], [entry]);
     return { userId: row.user_id, entry };
+  }
+
+  /**
+   * Where the user's entries among `ids` are from, for what others can read. `feedTitle` is no
+   * use there: an untitled feed's is its address, which can hold a private token.
+   */
+  async publicSources(userId: number, ids: readonly number[]): Promise<Map<number, PublicSource>> {
+    if (ids.length === 0) return new Map();
+    const result = await this.#db.execute<{
+      id: string;
+      link: string | null;
+      name: string | null;
+      feed_url: string;
+      site_url: string | null;
+    }>(sql`
+      SELECT ue.id, e.link, coalesce(s.title, fs.title) AS name, fs.url AS feed_url, fs.site_url
+      FROM ${HEADLINE_FROM}
+      WHERE ue.user_id = ${userId} AND ue.id = ANY(${sql.param([...ids])}::bigint[])`);
+    return new Map(
+      result.rows.map((row) => {
+        if (row.feed_url !== PAGES_SOURCE_URL)
+          return [
+            Number(row.id),
+            { name: row.name, url: publicSiteUrl(row.site_url, row.feed_url) },
+          ];
+        const href = httpUrl(row.link);
+        const page = href ? new URL(href) : null;
+        return [Number(row.id), { name: page?.hostname ?? null, url: page && `${page.origin}/` }];
+      }),
+    );
   }
 
   /** The user's most recently published entries, with content, for their public feed. */

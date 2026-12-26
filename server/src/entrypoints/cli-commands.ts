@@ -13,6 +13,8 @@ export const USAGE = `Usage:
   cli user reset-2fa <login>           Turn off two-factor authentication and sign the user out everywhere
   cli import-ttrss --source <postgres-url> [--users a,b] [--since YYYY-MM-DD] [--dry-run] [--force]
                                        Import TTRSS users' data; see https://newses.app/guide/migration-ttrss
+  cli import-ttrss --source <postgres-url> --comments-only [--users a,b] [--dry-run]
+                                       Add missing comments links to articles imported before
   cli blobs pull|push <dir> [--archive-only]
                                        Copy the blob store to (pull) or from (push) a local directory
   cli reseal-secrets                   Re-seal feed passwords, plugin secrets, and two-factor secrets
@@ -177,6 +179,7 @@ async function runImport(
         since: { type: 'string' },
         'dry-run': { type: 'boolean', default: false },
         force: { type: 'boolean', default: false },
+        'comments-only': { type: 'boolean', default: false },
       },
     }));
   } catch (err) {
@@ -187,6 +190,11 @@ async function runImport(
   if (!values.source) {
     io.print('--source is required');
     io.print(USAGE);
+    return 2;
+  }
+  const commentsOnly = values['comments-only'];
+  if (commentsOnly && (values.since !== undefined || values.force)) {
+    io.print('--comments-only cannot be combined with --since or --force');
     return 2;
   }
   let since: Date | undefined;
@@ -207,6 +215,7 @@ async function runImport(
       since,
       dryRun: values['dry-run'],
       force: values.force,
+      commentsOnly,
     });
     io.print(report.format());
     return report.reconciled ? 0 : 1;

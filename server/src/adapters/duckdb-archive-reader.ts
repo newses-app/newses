@@ -19,6 +19,13 @@ import {
 const MONTH = new RegExp(`/${ARCHIVE_PARTITION}=(\\d{4}-\\d{2})/[^/]+$`);
 
 /**
+ * `table` with the columns that files written before them lack, null there: DuckDB rejects a
+ * column no file has.
+ */
+const withLaterColumns = (table: string) =>
+  `(FROM ${table} UNION ALL BY NAME SELECT NULL::VARCHAR AS comments_url WHERE false)`;
+
+/**
  * Reads the archive in a local blob directory with DuckDB, in-process. DuckDB loads on first use,
  * so processes that never read the archive (and bundles without DuckDB) do not need it.
  */
@@ -35,8 +42,8 @@ export class DuckDbArchiveReader implements ArchiveReader {
     this.#blobs = blobs;
     this.#pattern = join(this.#root, ARCHIVE_PREFIX, `${ARCHIVE_PARTITION}=*`, '*.parquet');
     this.#dialect = {
-      table: `read_parquet(${literal(this.#pattern)}, hive_partitioning = true,
-        hive_types = {'${ARCHIVE_PARTITION}': VARCHAR}, union_by_name = true)`,
+      table: withLaterColumns(`read_parquet(${literal(this.#pattern)}, hive_partitioning = true,
+        hive_types = {'${ARCHIVE_PARTITION}': VARCHAR}, union_by_name = true)`),
       ms: (column) => `epoch_ms(${column})`,
       fold: (expression) => `strip_accents(lower(${expression}))`,
       json: (column) => `CAST(to_json(${column}) AS VARCHAR)`,
@@ -65,7 +72,9 @@ export class DuckDbArchiveReader implements ArchiveReader {
       if (!month || month >= current || files.length < 2) continue;
       const temp = join(tmpdir(), `archive-${randomUUID()}.parquet`);
       try {
-        const table = `read_parquet([${files.map(literal).join(', ')}], union_by_name = true)`;
+        const table = withLaterColumns(
+          `read_parquet([${files.map(literal).join(', ')}], union_by_name = true)`,
+        );
         await this.#query(
           `COPY (${compactedSql(table)}) TO ${literal(temp)} (FORMAT parquet, COMPRESSION zstd)`,
         );

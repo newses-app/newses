@@ -25,3 +25,7 @@ overrides:
   # drizzle-kit still loads @esbuild-kit, which asks for esbuild 0.18; it calls only transform and
   # transformSync, which 0.25 keeps. Remove once drizzle-kit drops @esbuild-kit.
   '@esbuild-kit/core-utils>esbuild': ^0.25.0
+  # linkedom's htmlparser2 10 asks for domutils 3, whose advisories are fixed only from 4.1. It uses
+  # domutils only to re-export it and for feed parsing, which linkedom doesn't call. Remove once
+  # linkedom moves to htmlparser2 12.
+  'htmlparser2@10>domutils': ^4.1.0

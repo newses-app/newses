@@ -31,6 +31,7 @@ export const sha256 = (text: string) => createHash('sha256').update(text).digest
 export interface PreparedEntry {
   guid: string;
   link: string | null;
+  commentsUrl: string | null;
   title: string | null;
   author: string | null;
   content: string | null;
@@ -55,6 +56,7 @@ export function prepare(entry: ParsedEntry, siteUrl: string | null): PreparedEnt
   return {
     guid: entry.guid ? stripControlChars(entry.guid).slice(0, 2000) : `sha256:${sha256(identity)}`,
     link,
+    commentsUrl: entry.commentsUrl ? stripControlChars(entry.commentsUrl) : null,
     title,
     author: entry.author ? sanitizeTitle(entry.author) : null,
     content,
@@ -87,6 +89,25 @@ async function adoptImported(
       SELECT max(i.id) FROM entries i
       WHERE i.feed_source_id = ${feedSourceId} AND i.link = n.link
         AND i.guid LIKE ${`${IMPORTED_GUID_PREFIX}%`})`);
+}
+
+/**
+ * Sets the comments link of entries whose feed gives another than the one stored; one no longer
+ * given stays. Apart from the upsert, whose rewrites count as updates of the article.
+ */
+async function updateCommentsUrls(
+  tx: Pick<Db, 'execute'>,
+  feedSourceId: number,
+  prepared: PreparedEntry[],
+): Promise<void> {
+  const given = prepared.filter((entry) => entry.commentsUrl !== null);
+  if (given.length === 0) return;
+  await tx.execute(sql`
+    UPDATE entries e SET comments_url = n.url
+    FROM unnest(${sql.param(given.map((entry) => entry.guid))}::text[],
+      ${sql.param(given.map((entry) => entry.commentsUrl))}::text[]) AS n(guid, url)
+    WHERE e.feed_source_id = ${feedSourceId} AND e.guid = n.guid
+      AND e.comments_url IS DISTINCT FROM n.url`);
 }
 
 /** Purge age of subscription `s`: its override, else its user's preference, else the default. */
@@ -143,6 +164,8 @@ export class Ingester {
         feedSourceId,
         prepared.filter((entry) => !known.has(entry.guid) && entry.link),
       );
+
+      await updateCommentsUrls(tx, feedSourceId, prepared);
 
       // Inserts new entries; rewrites existing ones only when their content changed.
       const written = await tx

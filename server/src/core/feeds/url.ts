@@ -54,6 +54,20 @@ export function httpUrl(input: string | null | undefined, base?: string | null):
 }
 
 /**
+ * A feed's site address, as anyone may see it: without login, query, or fragment, which can hold
+ * private tokens. Feeds that give their own address as their site's get its origin only.
+ */
+export function publicSiteUrl(siteUrl: string | null, feedUrl: string): string | null {
+  const href = httpUrl(siteUrl);
+  if (!href) return null;
+  const site = new URL(href);
+  const place = (url: URL) => `${url.host}${url.pathname.replace(/\/+$/, '')}`;
+  const feed = httpUrl(feedUrl);
+  if (feed && place(new URL(feed)) === place(site)) return `${site.origin}/`;
+  return `${site.origin}${site.pathname}`;
+}
+
+/**
  * The host (and port) of a URL, as host pauses and limits key it, or `invalid`. Logs and traces
  * show only this: paths and queries of feed URLs may carry private tokens.
  */

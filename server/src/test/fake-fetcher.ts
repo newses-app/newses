@@ -74,6 +74,7 @@ export interface FeedItem {
   description?: string;
   pubDate?: string;
   enclosure?: string;
+  comments?: string;
 }
 
 /**
@@ -90,7 +91,9 @@ export const rss = (title: string, link = 'https://site.example/', items: FeedIt
           i.link ? `<link>${i.link}</link>` : ''
         }${i.description ? `<description><![CDATA[${i.description}]]></description>` : ''}${
           i.pubDate ? `<pubDate>${i.pubDate}</pubDate>` : ''
-        }${i.enclosure ? `<enclosure url="${i.enclosure}" type="audio/mpeg" length="1"/>` : ''}</item>`,
+        }${i.enclosure ? `<enclosure url="${i.enclosure}" type="audio/mpeg" length="1"/>` : ''}${
+          i.comments ? `<comments>${i.comments}</comments>` : ''
+        }</item>`,
     )
     .join('')}</channel></rss>`;
 

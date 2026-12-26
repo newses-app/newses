@@ -60,6 +60,7 @@ interface ArchiveSourceRow extends Record<string, unknown> {
   feed_title: string | null;
   guid: string;
   link: string | null;
+  comments_url: string | null;
   title: string | null;
   author: string | null;
   content: string | null;
@@ -175,7 +176,7 @@ export class Purger {
     let after = '0';
     while (this.#now() < deadline) {
       const batch = await this.#db.execute<ArchiveSourceRow>(sql`
-        SELECT e.id, fs.url AS feed_url, fs.title AS feed_title, e.guid, e.link, e.title, e.author,
+        SELECT e.id, fs.url AS feed_url, fs.title AS feed_title, e.guid, e.link, e.comments_url, e.title, e.author,
           e.content, e.lang, ${iso(sql`e.published_at`)} AS published_at,
           ${iso(sql`e.source_updated_at`)} AS source_updated_at, ${iso(sql`e.fetched_at`)} AS fetched_at,
           ${iso(sql`LEAST(coalesce(e.published_at, e.fetched_at), e.fetched_at)`)} AS sort_at,
@@ -211,6 +212,7 @@ function archiveRow(row: ArchiveSourceRow, archivedAt: Date): ArchiveRow {
     feedTitle: row.feed_title,
     guid: row.guid,
     link: row.link,
+    commentsUrl: row.comments_url,
     title: row.title,
     author: row.author,
     content: row.content,

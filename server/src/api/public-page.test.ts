@@ -56,6 +56,16 @@ describe('public pages', () => {
     expect(page).toContain('<bdi>أخبار</bdi> · <bdi>A &lt;b&gt;</bdi>');
   });
 
+  it('link to the comments, unless the article is its own discussion', () => {
+    const page = (commentsUrl: string) => sharedEntryPage({ ...entry, commentsUrl }, 'en');
+    expect(page('https://talk.example/1?a&b')).toContain(
+      `>${en.readOriginal}</a> · <a href="https://talk.example/1?a&amp;b" rel="noopener noreferrer">${en.comments}</a></p>`,
+    );
+    expect(page('https://news.example/a')).not.toContain(`>${en.comments}</a>`);
+    expect(page('javascript:alert(1)')).not.toContain('javascript');
+    expect(sharedEntryPage(entry, 'en')).not.toContain(`>${en.comments}</a>`);
+  });
+
   it('leave a language out when the feed gave none', () => {
     expect(sharedEntryPage(entry, 'en')).toContain('<div dir="auto">');
   });

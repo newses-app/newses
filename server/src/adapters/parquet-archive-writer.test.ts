@@ -23,6 +23,7 @@ const row = (overrides: Partial<ArchiveRow>): ArchiveRow => ({
   feedTitle: 'A',
   guid: 'g',
   link: null,
+  commentsUrl: null,
   title: null,
   author: null,
   content: null,

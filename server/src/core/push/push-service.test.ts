@@ -48,6 +48,7 @@ const entries = (n: number): ParsedEntry[] =>
   Array.from({ length: n }, () => ({
     guid: `g${String(++guid)}`,
     link: null,
+    commentsUrl: null,
     title: 'Title',
     author: null,
     content: null,

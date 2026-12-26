@@ -147,6 +147,15 @@ describe('SyncService', () => {
       .where(eq(entries.id, entryId));
     const extracted = await syncedEntry(id, edited.next);
     expect(extracted.entry.contentVersion).not.toBe(edited.entry.contentVersion);
+
+    // Clients get a new comments link, and keep the text they stored.
+    await db
+      .update(entries)
+      .set({ commentsUrl: 'https://talk.example/1' })
+      .where(eq(entries.id, entryId));
+    const linked = await syncedEntry(id, extracted.next);
+    expect(linked.entry.commentsUrl).toBe('https://talk.example/1');
+    expect(linked.entry.contentVersion).toBe(extracted.entry.contentVersion);
   });
 
   it('carries the read time', async () => {

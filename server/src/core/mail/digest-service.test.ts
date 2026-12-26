@@ -56,6 +56,7 @@ const items = (n: number, title: string): ParsedEntry[] =>
     return {
       guid: id,
       link: `https://site.example/${id}`,
+      commentsUrl: null,
       title: `${title} ${String(i + 1)}`,
       author: null,
       content: `<p>About ${title} ${String(i + 1)}.</p>`,

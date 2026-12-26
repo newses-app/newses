@@ -89,6 +89,7 @@ export interface ArchiveRow {
   feedTitle: string | null;
   guid: string;
   link: string | null;
+  commentsUrl: string | null;
   title: string | null;
   author: string | null;
   /** Sanitised HTML. */

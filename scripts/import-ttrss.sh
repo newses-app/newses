@@ -8,6 +8,8 @@ usage() {
   cat <<'EOF'
 Usage: scripts/import-ttrss.sh <dump> [--aws dev|prod | --compose FILE] [--users a,b]
                                [--since YYYY-MM-DD] [--force] [--dry-run] [--yes]
+       scripts/import-ttrss.sh <dump> --comments-only [--aws dev|prod | --compose FILE]
+                               [--users a,b] [--dry-run] [--yes]
 
   <dump>          pg_dump custom-format file (-Fc), .sql, or .sql.gz of the TTRSS database
   --aws STAGE     Import into that AWS stage (AWS CLI credentials, infra/deploy.config.json);
@@ -17,6 +19,8 @@ Usage: scripts/import-ttrss.sh <dump> [--aws dev|prod | --compose FILE] [--users
   --users a,b     Import only these TTRSS logins
   --since DATE    Skip entries older than DATE unless kept (starred, published, ...)
   --force         Re-import into users who have used this instance since their last import
+  --comments-only Only add missing comments links to articles imported before; changes
+                  nothing else, so needs no --force
   --dry-run       Stop after the dry run
   --yes           Import without asking after the dry run
 EOF
@@ -29,7 +33,7 @@ die() {
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 
-dump='' stage='' dry_only=false yes=false
+dump='' stage='' dry_only=false yes=false comments_only=false
 pass=() compose=()
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -37,6 +41,7 @@ while [ $# -gt 0 ]; do
     --compose) [ $# -ge 2 ] || die '--compose needs a file'; compose+=("$2"); shift 2 ;;
     --users | --since) [ $# -ge 2 ] || die "$1 needs a value"; pass+=("$1" "$2"); shift 2 ;;
     --force) pass+=(--force); shift ;;
+    --comments-only) comments_only=true; pass+=(--comments-only); shift ;;
     --dry-run) dry_only=true; shift ;;
     --yes) yes=true; shift ;;
     -h | --help) usage; exit 0 ;;
@@ -162,5 +167,9 @@ status=0
 (umask 077 && run_import ${pass[@]+"${pass[@]}"} >"$report" 2>&1) || status=$?
 sed -E 's/(temporary password) [^ ]+/\1 (in the report file)/' "$report"
 echo
-echo "Report saved to $report. It holds the new users' temporary passwords: hand them out within 7 days, when they expire, then delete it."
+if $comments_only; then
+  echo "Report saved to $report."
+else
+  echo "Report saved to $report. It holds the new users' temporary passwords: hand them out within 7 days, when they expire, then delete it."
+fi
 exit "$status"

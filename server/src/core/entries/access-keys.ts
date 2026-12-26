@@ -99,7 +99,10 @@ export class AccessKeyService {
     return this.get(userId, purpose);
   }
 
-  /** The owner of `key`, unless they are disabled, and what it opens. */
+  /**
+   * The owner of `key`, unless they are disabled, and what it opens. An untitled feed's title is
+   * null, not its address: anyone with the key reads it.
+   */
   async resolve(key: string): Promise<ResolvedKey | null> {
     const result = await this.#db.execute<FeedRow & { user_id: number; purpose: string }>(sql`
       ${this.#feedSelect(sql`k.key = ${key} AND u.disabled_at IS NULL`, true)}`);
@@ -210,7 +213,7 @@ export class AccessKeyService {
     return sql`
       SELECT k.id, k.key, k.subscription_id, k.category_id, k.label_id, k.special,
         k.user_id, k.purpose,
-        coalesce(s.title, fs.title, fs.url, c.title, l.caption) AS title,
+        coalesce(s.title, fs.title, ${anyPurpose ? sql`` : sql`fs.url,`} c.title, l.caption) AS title,
         to_char(k.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at
       FROM access_keys k
       JOIN users u ON u.id = k.user_id

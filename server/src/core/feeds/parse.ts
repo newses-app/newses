@@ -15,6 +15,8 @@ export interface ParsedEntry {
   /** Null when the feed provides none; ingest derives one. */
   guid: string | null;
   link: string | null;
+  /** The page with the entry's comments, when the feed gives one. */
+  commentsUrl: string | null;
   title: string | null;
   author: string | null;
   content: string | null;
@@ -110,6 +112,21 @@ function enclosure(url: string | null, mimeType?: string, length?: number): Pars
     : [];
 }
 
+/** Longer comments addresses are left out rather than cut, as a cut one leads elsewhere. */
+const MAX_COMMENTS_URL = 4000;
+
+function commentsUrl(input: string | undefined, base: string): string | null {
+  const url = httpUrl(input, base);
+  return url && url.length <= MAX_COMMENTS_URL ? url : null;
+}
+
+/** Atom's `replies` link to a page (RFC 4685); one of another or no type is a feed of comments. */
+const repliesPage = (links?: { href?: string; rel?: string; type?: string }[]) =>
+  links?.find(
+    (l) =>
+      l.rel === 'replies' && /^\s*(text\/html|application\/xhtml\+xml)\s*(;|$)/i.test(l.type ?? ''),
+  )?.href;
+
 const PERIOD_SECONDS: Record<string, number> = {
   hourly: 3600,
   daily: 86_400,
@@ -167,6 +184,7 @@ export function parseFeed(body: string, feedUrl: string): ParsedFeed {
           return {
             guid: item.guid?.value?.trim() || null,
             link: httpUrl(item.link ?? permalink, siteUrl ?? feedUrl),
+            commentsUrl: commentsUrl(item.comments, siteUrl ?? feedUrl),
             title: text(item.title),
             author:
               item.dc?.creators?.[0] ??
@@ -199,6 +217,7 @@ export function parseFeed(body: string, feedUrl: string): ParsedFeed {
           return {
             guid: entry.id?.trim() || null,
             link: httpUrl(alternate(entry.links), base),
+            commentsUrl: commentsUrl(repliesPage(entry.links), base),
             title: text(entry.title),
             author: entry.authors?.[0]?.name ?? entry.dc?.creators?.[0] ?? feedAuthor,
             content:
@@ -238,6 +257,7 @@ export function parseFeed(body: string, feedUrl: string): ParsedFeed {
         entries: (feed.items ?? []).map((item) => ({
           guid: item.rdf?.about?.trim() || item.link?.trim() || null,
           link: httpUrl(item.link, siteUrl ?? feedUrl),
+          commentsUrl: null,
           title: text(item.title),
           author: item.dc?.creators?.[0] ?? null,
           content: item.content?.encoded ?? item.description ?? null,
@@ -260,6 +280,7 @@ export function parseFeed(body: string, feedUrl: string): ParsedFeed {
         entries: (feed.items ?? []).map((item) => ({
           guid: item.id?.trim() || null,
           link: httpUrl(item.url ?? item.external_url, siteUrl ?? feedUrl),
+          commentsUrl: null,
           title: text(item.title),
           author: item.authors?.[0]?.name ?? feed.authors?.[0]?.name ?? null,
           content: item.content_html ?? item.content_text ?? item.summary ?? null,

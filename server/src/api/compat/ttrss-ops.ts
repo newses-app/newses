@@ -186,7 +186,7 @@ export function ttrssOps({ entries: entryServices, feeds, prefs }: TtrssDeps): T
       note: entry.note,
       lang: entry.lang ?? '',
       comments_count: 0,
-      comments_link: '',
+      comments_link: entry.commentsUrl ?? '',
       always_display_attachments: false,
       flavor_image: '',
       flavor_stream: '',
@@ -539,7 +539,7 @@ export function ttrssOps({ entries: entryServices, feeds, prefs }: TtrssDeps): T
         const labels = await labelsById(userId);
         return (await proxied(userId, found)).map((entry) => ({
           ...article(entry, labels),
-          comments: '',
+          comments: entry.commentsUrl ?? '',
           content: entry.content ?? '',
           attachments: attachments(entry),
         }));

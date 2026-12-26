@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import pino from 'pino';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createDb, type Db } from '../db/client.ts';
-import { entries, rateLimits, userEntries, users } from '../db/schema.ts';
+import { entries, feedSources, rateLimits, userEntries, users } from '../db/schema.ts';
 import { createTestDatabase, type TestDatabase } from '../test/database.ts';
 import { RecordingMailer } from '../test/fakes.ts';
 import { FakeFetcher, rss } from '../test/fake-fetcher.ts';
@@ -114,6 +114,15 @@ describe('emailing an article', () => {
     expect(mail?.text).toContain('The story, with a picture.');
     expect(mail?.text).toContain('Read the original: https://news.example/a');
     expect(mail?.text).toContain('Reply to this email to answer pat.');
+  });
+
+  it("leaves out an untitled feed's name, which would be its address", async () => {
+    await db.update(feedSources).set({ title: null }).where(eq(feedSources.url, FEED));
+    await send(entryId, { to: ['ann@newses.invalid'] });
+    await db.update(feedSources).set({ title: 'News & Views' }).where(eq(feedSources.url, FEED));
+    expect(mailer.sent[0]?.html).toContain('The story, with a picture.');
+    expect(mailer.sent[0]?.html).not.toContain(FEED);
+    expect(mailer.sent[0]?.text).not.toContain(FEED);
   });
 
   it("points images at the proxy when the sender's preference says so", async () => {

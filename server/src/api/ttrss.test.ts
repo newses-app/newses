@@ -105,6 +105,7 @@ beforeEach(async () => {
         guid: s.key,
         title: s.key,
         link: `https://example/${s.key}`,
+        ...(s.key === 'apple' && { commentsUrl: 'https://talk.example/apple' }),
         author: 'Ann',
         content: s.content,
         contentHash: s.key,
@@ -403,9 +404,11 @@ describe('TTRSS headlines and articles', () => {
     });
     expect(titles(found)).toEqual(['apple', 'cherry']);
     expect(found[0]).toMatchObject({
-      comments: '',
+      comments: 'https://talk.example/apple',
+      comments_link: 'https://talk.example/apple',
       attachments: [{ content_url: 'https://example/a.mp3' }],
     });
+    expect(found[1]).toMatchObject({ comments: '', comments_link: '' });
     expect(found[0]?.content).toContain('https://img.example/a.png');
     await services.prefs.update(pat, { proxyImages: true });
     const [proxied] = await call<Headline[]>('getArticle', { article_id: ids.apple });
