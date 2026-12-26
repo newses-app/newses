@@ -84,6 +84,7 @@ beforeEach(async () => {
         feedSourceId: one?.id ?? 0,
         guid: 'shared',
         title: 'Shared apple',
+        commentsUrl: 'https://talk.example/shared',
         content: '<p>Apple cake</p>',
         contentHash: 'h',
         publishedAt: at('2024-06-15T00:00:00Z'),
@@ -112,6 +113,7 @@ beforeEach(async () => {
       guid: 'purged',
       title: 'Purged apple',
       link: 'https://one.example/purged',
+      commentsUrl: 'https://talk.example/purged',
       content: '<p>Gone</p>',
       text: 'Gone',
       publishedAt: at('2024-05-02T00:00:00Z'),
@@ -249,9 +251,11 @@ describe('ArchiveService', () => {
   it('restores an archived article with its id and enclosures, into the feed and sync', async () => {
     const before = await services.sync.changes(alice, undefined, 100);
     const purged = (await services.archive.list(alice, { q: 'purged', limit: 1 })).entries[0];
+    expect(purged?.commentsUrl).toBe('https://talk.example/purged');
     const entry = await services.archive.restore(alice, purged?.key ?? '', { starred: true });
     expect(entry).toMatchObject({
       title: 'Purged apple',
+      commentsUrl: 'https://talk.example/purged',
       subscriptionId: aliceSub,
       unread: false,
       starred: true,
@@ -274,6 +278,7 @@ describe('ArchiveService', () => {
 
   it("restores onto the database's copy, and a new id when the old one is taken", async () => {
     const page = await services.archive.list(alice, { limit: 10 });
+    expect(page.entries[0]?.commentsUrl).toBe('https://talk.example/shared');
     const shared = await services.archive.restore(alice, page.entries[0]?.key ?? '', {
       published: true,
     });

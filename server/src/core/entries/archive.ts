@@ -153,6 +153,7 @@ interface HotRow extends Record<string, unknown> {
   guid: string;
   title: string | null;
   link: string | null;
+  comments_url: string | null;
   author: string | null;
   lang: string | null;
   published_at: string | null;
@@ -213,7 +214,7 @@ export class ArchiveService {
     const feed = await this.#feed(userId, feedUrl);
     const [hot] = await this.#hotRows(
       sql`SELECT e.id, ${feed.subscriptionId}::int AS subscription_id, ${feed.url} AS feed_url,
-          ${feed.title} AS feed_title, e.guid, e.title, e.link, e.author, e.lang,
+          ${feed.title} AS feed_title, e.guid, e.title, e.link, e.comments_url, e.author, e.lang,
           ${iso(sql`e.published_at`)} AS published_at, ${SORT_MS} AS sort_ms,
           left(e.content, 4000) AS head, e.content
         FROM entries e WHERE e.feed_source_id = ${feed.feedSourceId} AND e.guid = ${guid}`,
@@ -326,7 +327,7 @@ export class ArchiveService {
     const rows = await this.#hotRows(sql`
       SELECT * FROM (
         SELECT e.id, s.id AS subscription_id, fs.url AS feed_url,
-          coalesce(s.title, fs.title, fs.url) AS feed_title, e.guid, e.title, e.link, e.author, e.lang,
+          coalesce(s.title, fs.title, fs.url) AS feed_title, e.guid, e.title, e.link, e.comments_url, e.author, e.lang,
           ${iso(sql`e.published_at`)} AS published_at, ${SORT_MS} AS sort_ms,
           left(e.content, 4000) AS head
         FROM entries e
@@ -406,11 +407,11 @@ export class ArchiveService {
   /** Inserts an archived article as an entry, keeping its original id unless that is taken. */
   async #insert(feed: Feed, row: ArchiveRow): Promise<number> {
     const contentHash = sha256(`${row.title ?? ''}\n${row.link ?? ''}\n${row.content ?? ''}`);
-    const values = sql`${feed.feedSourceId}, ${row.guid}, ${row.link}, ${row.title}, ${row.author},
-      ${row.content}, ${contentHash}, ${row.lang}, ${row.publishedAt?.toISOString() ?? null}::timestamptz,
+    const values = sql`${feed.feedSourceId}, ${row.guid}, ${row.link}, ${row.commentsUrl}, ${row.title},
+      ${row.author}, ${row.content}, ${contentHash}, ${row.lang}, ${row.publishedAt?.toISOString() ?? null}::timestamptz,
       ${row.sourceUpdatedAt?.toISOString() ?? null}::timestamptz, ${row.fetchedAt.toISOString()}::timestamptz`;
-    const columns = sql`feed_source_id, guid, link, title, author, content, content_hash, lang,
-      published_at, source_updated_at, fetched_at`;
+    const columns = sql`feed_source_id, guid, link, comments_url, title, author, content, content_hash,
+      lang, published_at, source_updated_at, fetched_at`;
     return this.#db.transaction(async (tx) => {
       const withId =
         row.id === null
@@ -449,6 +450,7 @@ function hotItem(row: HotRow): Item {
       feedTitle: row.feed_title,
       title: row.title,
       link: row.link,
+      commentsUrl: row.comments_url,
       author: row.author,
       lang: row.lang,
       publishedAt: row.published_at,
@@ -470,6 +472,7 @@ function coldItem(row: ArchiveRow, feed: Feed): Item {
       feedTitle: feed.title,
       title: row.title,
       link: row.link,
+      commentsUrl: row.commentsUrl,
       author: row.author,
       lang: row.lang,
       publishedAt: row.publishedAt?.toISOString() ?? null,

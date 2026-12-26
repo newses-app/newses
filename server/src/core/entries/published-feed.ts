@@ -28,6 +28,7 @@ export function publicFeedXml(
       return {
         ...(entry.title && { title: entry.title }),
         ...(entry.link && { link: entry.link }),
+        ...(entry.commentsUrl && { comments: entry.commentsUrl }),
         ...((entry.content ?? entry.excerpt) && {
           description: entry.content ?? entry.excerpt ?? '',
         }),

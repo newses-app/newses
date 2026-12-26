@@ -275,6 +275,7 @@ describe('DigestHookComposer', () => {
       id,
       title: `Post ${String(id)}`,
       link: null,
+      commentsUrl: null,
       author: null,
       publishedAt: '2026-06-15T04:00:00.000Z',
       published: false,

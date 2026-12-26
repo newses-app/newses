@@ -16,6 +16,56 @@ const first = (name: string) => {
 };
 
 describe('parseFeed', () => {
+  describe('comments links', () => {
+    const rss = (comments: string) =>
+      parseFeed(
+        `<rss version="2.0"><channel><title>T</title><link>https://site.example/news/</link>
+         <item><title>A</title><link>https://elsewhere.example/a</link>${comments}</item>
+         </channel></rss>`,
+        FEED_URL,
+      ).entries[0]?.commentsUrl;
+    const atom = (links: string) =>
+      parseFeed(
+        `<feed xmlns="http://www.w3.org/2005/Atom"><title>T</title><id>f</id>
+         <entry><id>1</id><title>A</title><link href="https://site.example/a"/>${links}</entry></feed>`,
+        FEED_URL,
+      ).entries[0]?.commentsUrl;
+
+    it('reads RSS comments, relative ones from the site', () => {
+      expect(rss('<comments>https://news.example/item?id=1&amp;p=2</comments>')).toBe(
+        'https://news.example/item?id=1&p=2',
+      );
+      expect(rss('<comments>/a#comments</comments>')).toBe('https://site.example/a#comments');
+      expect(rss('')).toBeNull();
+    });
+
+    it('takes no comments that are not a web address, or are too long', () => {
+      expect(rss('<comments>javascript:alert(1)</comments>')).toBeNull();
+      expect(rss(`<comments>https://news.example/${'x'.repeat(4000)}</comments>`)).toBeNull();
+    });
+
+    it("leaves the slash module's comment count alone", () => {
+      const feed = parseFeed(
+        `<rss version="2.0" xmlns:slash="http://purl.org/rss/1.0/modules/slash/"><channel><title>T</title>
+         <item><title>A</title><slash:comments>12</slash:comments></item></channel></rss>`,
+        FEED_URL,
+      );
+      expect(feed.entries[0]?.commentsUrl).toBeNull();
+    });
+
+    it('reads the Atom replies link to a page, not one to a feed', () => {
+      const feed =
+        '<link rel="replies" type="application/atom+xml" href="https://site.example/a.atom"/>';
+      const page = (type: string) => `<link rel="replies" type="${type}" href="/a#replies"/>`;
+      expect(atom(feed + page('text/html'))).toBe('https://edge.example/a#replies');
+      expect(atom(page('application/xhtml+xml; charset=utf-8'))).toBe(
+        'https://edge.example/a#replies',
+      );
+      expect(atom(feed)).toBeNull();
+      expect(atom('<link rel="replies" href="https://site.example/a.atom"/>')).toBeNull();
+    });
+  });
+
   it('parses RSS 0.91', () => {
     expect(first('rss091.xml')).toMatchObject({
       title: 'Hello 0.91',

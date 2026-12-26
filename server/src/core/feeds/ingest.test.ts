@@ -26,6 +26,7 @@ let bob: number;
 const entry = (overrides: Partial<ParsedEntry>): ParsedEntry => ({
   guid: null,
   link: null,
+  commentsUrl: null,
   title: null,
   author: null,
   content: null,
@@ -129,6 +130,52 @@ describe('Ingester', () => {
     const delivered = await db.select().from(userEntries);
     expect(delivered).toHaveLength(2);
     expect(delivered.some((e) => e.unread)).toBe(false);
+  });
+
+  it('gives known entries their comments link without counting them updated', async () => {
+    const enclosure = {
+      url: 'https://f.example/a.mp3',
+      mimeType: 'audio/mpeg',
+      length: 1,
+      width: null,
+      height: null,
+      durationSeconds: null,
+    };
+    const item = entry({ guid: 'g1', title: 'One', enclosures: [enclosure] });
+    const talk = 'https://talk.example/1';
+    await ingester.ingest(sourceId, null, [item]);
+    const [before] = await db.select().from(entries);
+    const [file] = await db.select().from(enclosures);
+    expect(before?.commentsUrl).toBeNull();
+
+    const link = async (commentsUrl: string | null) => {
+      const result = await ingester.ingest(sourceId, null, [{ ...item, commentsUrl }]);
+      expect(result).toEqual({ inserted: 0, updated: 0 });
+      return (await db.select().from(entries))[0];
+    };
+    const given = await link(talk);
+    expect(given).toMatchObject({ commentsUrl: talk, contentHash: before?.contentHash });
+    expect(await db.select().from(enclosures)).toEqual([file]);
+    // The newest given wins; one no longer given stays, also when the content changes.
+    expect((await link(`${talk}?new`))?.commentsUrl).toBe(`${talk}?new`);
+    expect((await link(null))?.commentsUrl).toBe(`${talk}?new`);
+    await ingester.ingest(sourceId, null, [{ ...item, title: 'Changed' }]);
+    expect((await db.select().from(entries))[0]).toMatchObject({
+      title: 'Changed',
+      commentsUrl: `${talk}?new`,
+    });
+  });
+
+  it('touches subscribers’ entries only when the comments link changes', async () => {
+    const item = entry({ guid: 'g1', title: 'One', commentsUrl: 'https://talk.example/1' });
+    const touched = async () =>
+      (await db.select().from(userEntries)).map((row) => row.updatedAt.getTime());
+    await ingester.ingest(sourceId, null, [item]);
+    const first = await touched();
+    await ingester.ingest(sourceId, null, [item]);
+    expect(await touched()).toEqual(first);
+    await ingester.ingest(sourceId, null, [{ ...item, commentsUrl: 'https://talk.example/2' }]);
+    for (const [i, at] of (await touched()).entries()) expect(at).toBeGreaterThan(first[i] ?? 0);
   });
 
   it('keeps a known language when a changed entry comes without one', async () => {

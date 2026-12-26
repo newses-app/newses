@@ -20,6 +20,11 @@ export interface ImportOptions {
   dryRun: boolean;
   /** Import into users who have used this instance since their last import. */
   force: boolean;
+  /**
+   * Runs `COMMENTS_STEPS` over users imported before: it overwrites nothing they changed, so it is
+   * never refused, and it is not recorded as an import, so the next one still is where due.
+   */
+  commentsOnly?: boolean | undefined;
 }
 
 export interface SourceUser {
@@ -88,7 +93,7 @@ export async function importTtrss(deps: ImportDeps, options: ImportOptions): Pro
 
   const users = await selectUsers(source, options.users);
   const map = new ImportMap(db);
-  if (!options.force) {
+  if (!options.force && !options.commentsOnly) {
     const { used, interrupted } = await activeUsers(db, map, users);
     if (used.length > 0)
       throw new ImportError(
@@ -128,6 +133,10 @@ export async function importTtrss(deps: ImportDeps, options: ImportOptions): Pro
     } catch (err) {
       if (!(err instanceof DryRunRollback)) throw err;
     }
+    return report;
+  }
+  if (options.commentsOnly) {
+    await runSteps(db);
     return report;
   }
   const ids = users.map((u) => u.id);

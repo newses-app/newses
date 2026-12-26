@@ -11,6 +11,7 @@ interface EntryRow extends Record<string, unknown> {
   id: string;
   title: string | null;
   link: string | null;
+  comments_url: string | null;
   author: string | null;
   at: string;
   published: boolean;
@@ -36,7 +37,7 @@ export async function readPluginEntries(
 ): Promise<{ entry: PluginEntry; contentHash: string; text: string | null }[]> {
   if (ids.length === 0) return [];
   const rows = await db.execute<EntryRow>(sql`
-    SELECT ue.id, e.title, e.link, e.author,
+    SELECT ue.id, e.title, e.link, e.comments_url, e.author,
       coalesce(e.published_at, e.fetched_at)::text AS at, ue.published, ue.unread,
       ${text ? sql`coalesce(e.full_content, e.content)` : sql`NULL`} AS content,
       e.content_hash, s.id AS subscription_id,
@@ -54,6 +55,7 @@ export async function readPluginEntries(
         id: Number(row.id),
         title: row.title ?? '',
         link: row.link,
+        commentsUrl: row.comments_url,
         author: row.author,
         publishedAt: new Date(row.at).toISOString(),
         published: row.published,

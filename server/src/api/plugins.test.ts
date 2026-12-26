@@ -79,7 +79,7 @@ afterAll(async () => {
 describe('plugins API', () => {
   it('tells apps that plugins are installed', async () => {
     const info = await app.inject({ method: 'GET', url: '/api/v1/server' });
-    expect(info.json()).toMatchObject({ plugins: true, apiVersion: { major: 1, minor: 21 } });
+    expect(info.json()).toMatchObject({ plugins: true, apiVersion: { major: 1, minor: 22 } });
   });
 
   it('lists every installed plugin to admins, with its form and instance settings', async () => {

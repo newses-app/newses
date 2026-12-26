@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Ingester } from '../../core/feeds/ingest.ts';
 import { PAGES_SOURCE_URL, pageGuid } from '../../core/feeds/pages.ts';
 import { createDb, type Db } from '../../db/client.ts';
@@ -17,8 +17,8 @@ import { MemoryArchive, RecordingRealtime, testFeedCredentials } from '../../tes
 import { createTtrssSource } from '../../test/ttrss-source.ts';
 import { type ImportOptions, importTtrss } from '../importer.ts';
 import { TtrssSource } from '../source.ts';
-import { IMPORT_STEPS } from '../steps.ts';
-import { ARCHIVED_ENTRIES, durationSeconds } from './entries.ts';
+import { COMMENTS_STEPS, IMPORT_STEPS } from '../steps.ts';
+import { ARCHIVED_ENTRIES, durationSeconds, importedCommentsUrl } from './entries.ts';
 
 let target: TestDatabase;
 let sourceDb: TestDatabase;
@@ -77,7 +77,7 @@ async function run(changes: Partial<ImportOptions> = {}, archive: MemoryArchive 
       {
         db,
         source,
-        steps: IMPORT_STEPS,
+        steps: changes.commentsOnly ? COMMENTS_STEPS : IMPORT_STEPS,
         purgeDays: 60,
         feedCredentials: testFeedCredentials(),
         archive,
@@ -388,6 +388,7 @@ describe('TTRSS entries import', () => {
       {
         guid: 'feed-guid-a',
         link: 'https://one.example/a',
+        commentsUrl: null,
         title: 'A',
         author: null,
         content: '<p>A, updated</p>',
@@ -431,6 +432,7 @@ describe('TTRSS entries import', () => {
       {
         guid: 'feed-guid-a',
         link: 'https://one.example/a',
+        commentsUrl: null,
         title: 'A',
         author: null,
         content: '<p>A, fetched</p>',
@@ -451,6 +453,93 @@ describe('TTRSS entries import', () => {
     expect(
       (await db.select().from(entries)).filter((e) => e.link === 'https://one.example/a'),
     ).toHaveLength(1);
+  });
+
+  describe('comments links', () => {
+    const talk = (id: number) => `https://talk.example/${String(id)}`;
+    // Article 4's is as long as TTRSS cuts them to.
+    const linkSource = () =>
+      sourceDb.pool.query(`UPDATE ttrss_entries SET comments = CASE
+        WHEN id = 4 THEN rpad('https://talk.example/', 245, 'x')
+        ELSE 'https://talk.example/' || id END`);
+
+    afterEach(async () => {
+      await sourceDb.pool.query(`UPDATE ttrss_entries SET comments = ''`);
+    });
+
+    it('come with the entries, archived ones too, unless TTRSS cut them short', async () => {
+      await linkSource();
+      const archive = new MemoryArchive();
+      await run({}, archive);
+      const pat = await entriesOf('pat');
+      expect(pat.get('A')?.entry.commentsUrl).toBe(talk(1));
+      expect(pat.get('Shared')?.entry.commentsUrl).toBe(talk(11));
+      expect(pat.get('Old starred')?.entry.commentsUrl).toBeNull();
+      expect(archive.rows.map((row) => [row.title, row.commentsUrl])).toEqual([['Old', talk(3)]]);
+
+      expect(importedCommentsUrl('javascript:alert(1)')).toBeNull();
+      expect(importedCommentsUrl('/relative')).toBeNull();
+      expect(importedCommentsUrl('')).toBeNull();
+    });
+
+    it('are added to entries imported before, which keep everything else', async () => {
+      await run();
+      const before = await entriesOf('pat');
+      const readId = before.get('Read')?.ue.id ?? 0;
+      await db.update(userEntries).set({ unread: true }).where(eq(userEntries.id, readId));
+      const futureId = before.get('Future')?.entry.id ?? 0;
+      const newer = 'https://talk.example/newer';
+      await db.update(entries).set({ commentsUrl: newer }).where(eq(entries.id, futureId));
+      const marks = await db.select().from(importMap);
+      await linkSource();
+
+      // A dry run counts them, and writes nothing.
+      const dry = await run({ commentsOnly: true, dryRun: true });
+      expect((await entriesOf('pat')).get('A')?.entry.commentsUrl).toBeNull();
+
+      // Not refused, although pat used this instance since.
+      const report = await run({ commentsOnly: true });
+      expect(report.reconciled).toBe(true);
+      expect(dry.tally('pat', 'comments links')).toEqual(report.tally('pat', 'comments links'));
+      expect(report.tally('pat', 'comments links')).toEqual({ source: 11, imported: 7 });
+      expect(report.skipped('pat').map((s) => [s.reason, s.count])).toEqual([
+        ['cut short by TTRSS, or not a web address', 1],
+        ['its article was not imported, or is no longer here', 3],
+      ]);
+      const after = await entriesOf('pat');
+      expect(after.get('A')?.entry.commentsUrl).toBe(talk(1));
+      expect(after.get('Shared')?.entry.commentsUrl).toBe(talk(11));
+      expect(after.get('Future')?.entry.commentsUrl).toBe(newer);
+      expect(after.get('Old starred')?.entry.commentsUrl).toBeNull();
+      const kept = (entriesByTitle: typeof after) =>
+        [...entriesByTitle]
+          .map(([title, { ue, entry }]) => ({
+            title,
+            id: ue.id,
+            unread: title === 'Read' || ue.unread,
+            starred: ue.starred,
+            published: ue.published,
+            score: ue.score,
+            sortAt: ue.sortAt,
+            contentHash: entry.contentHash,
+          }))
+          .sort((a, b) => a.id - b.id);
+      expect(kept(after)).toEqual(kept(before));
+      expect(after.get('Read')?.ue.unread).toBe(true);
+
+      // Not an import: the next one is still refused for the changes made here.
+      expect(await db.select().from(importMap)).toEqual(marks);
+      await expect(run({ users: ['pat'] })).rejects.toThrow(/used this instance since/);
+    });
+
+    it('are not added for users never imported', async () => {
+      await linkSource();
+      const report = await run({ commentsOnly: true, users: ['sam'] });
+      expect(report.skipped('sam')).toEqual([
+        { item: 'comments links', sourceId: 0, reason: 'the user was not imported', count: 1 },
+      ]);
+      expect(await db.select().from(users)).toEqual([]);
+    });
   });
 
   it('starts digests after the entries imported, which are not new to their reader', async () => {

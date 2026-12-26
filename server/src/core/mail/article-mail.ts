@@ -1,4 +1,4 @@
-import type { Entry } from '@newses/shared';
+import { commentsLink, type Entry } from '@newses/shared';
 import { textOfHtml } from '../entries/text.ts';
 import { escapeHtml } from '../html.ts';
 import type { MailMessage } from '../ports.ts';
@@ -60,6 +60,7 @@ export function articleMail({
   });
   const meta = [entry.feedTitle, entry.author, date].filter((part): part is string => !!part);
   const link = isHttp(entry.link) ? entry.link : null;
+  const comments = commentsLink(entry);
   const lang = entry.lang ? ` lang="${escapeHtml(entry.lang)}"` : '';
   const trimmedNote = note?.trim() || null;
   const body = include === 'content' && content ? content : null;
@@ -88,6 +89,8 @@ export function articleMail({
         )
         .join('')}</ul>`,
     link && `<p style="margin:24px 0">${buttonHtml(message('readOriginal'), link)}</p>`,
+    comments &&
+      `<p style="margin:24px 0"><a href="${escapeHtml(comments)}" style="${LINK}">${escapeHtml(message('comments'))}</a></p>`,
     `<hr style="border:0;border-top:1px solid #e0dce4;margin:32px 0 16px">`,
     `<p style="${MUTED};font-size:14px">${escapeHtml(message('articleReply'))}</p>`,
   ].filter((part): part is string => typeof part === 'string' && part !== '');
@@ -99,6 +102,7 @@ export function articleMail({
     body ? textOfHtml(body) : summary,
     ...attachments.map((e) => e.url),
     link && `${message('readOriginal')}: ${link}`,
+    comments && `${message('comments')}: ${comments}`,
     `-- \n${message('articleReply')}`,
   ].filter((part): part is string => !!part);
 

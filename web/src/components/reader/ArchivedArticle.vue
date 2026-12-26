@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { ArchivedEntry, EntryState } from '@newses/shared';
+import { commentsLink } from '@newses/shared/client';
 import {
+  mdiCommentTextMultipleOutline,
   mdiArchiveOutline,
   mdiLabelOutline,
   mdiNotePlusOutline,
@@ -28,6 +30,7 @@ const date = computed(() =>
 );
 const title = computed(() => props.entry.title ?? t('entries.untitled'));
 const link = computed(() => safeUrl(props.entry.link));
+const comments = computed(() => commentsLink(props.entry));
 const lang = computed(() => props.entry.lang ?? undefined);
 const content = computed(
   () => props.entry.content && withLazyImages(resolveContentUrls(props.entry.content, appServer())),
@@ -105,6 +108,16 @@ const content = computed(
           rel="noopener noreferrer"
         >
           {{ t('entries.openOriginal') }}
+        </v-btn>
+        <v-btn
+          v-if="comments"
+          size="small"
+          :prepend-icon="mdiCommentTextMultipleOutline"
+          :href="comments"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {{ t('entries.comments') }}
         </v-btn>
       </div>
     </header>

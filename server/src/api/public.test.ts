@@ -16,7 +16,13 @@ const fetcher = new FakeFetcher().set('https://food.example/rss', {
       description: '<p>Crispy</p><img src="https://img.example/fish.png">',
       pubDate: daysAgo(2),
     },
-    { guid: '2', title: 'Soup', description: 'Hot', pubDate: daysAgo(1) },
+    {
+      guid: '2',
+      title: 'Soup',
+      description: 'Hot',
+      pubDate: daysAgo(1),
+      comments: 'https://talk.example/soup?a=1&amp;b=2',
+    },
   ]),
 });
 
@@ -538,6 +544,20 @@ describe('where public articles are from', () => {
     expect((await app.inject({ url: `/public/feeds/${stream}` })).body).toContain(
       '<source url="https://links.example/new">My links</source>',
     );
+  });
+
+  it("links to an article's comments, in the feed and on its share page", async () => {
+    const id = await publishFrom('https://food.example/rss').then(({ entry }) => entry);
+    const xml = await feed();
+    expect(xml.match(/<comments>/g)).toHaveLength(1);
+    expect(xml).toMatch(
+      /<comments>\s*<!\[CDATA\[https:\/\/talk\.example\/soup\?a=1&b=2\]\]>\s*<\/comments>/,
+    );
+    const share = await post('PUT', `/entries/${String(id)}/share`);
+    const page = await app.inject({
+      url: `/public/share/${share.json<{ shareId: string }>().shareId}`,
+    });
+    expect(page.body).toContain('<a href="https://talk.example/soup?a=1&amp;b=2"');
   });
 
   it('gives the site of a published page', async () => {

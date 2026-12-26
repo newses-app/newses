@@ -45,6 +45,7 @@ export const ARCHIVE_COLUMNS: readonly ArchiveField<ArchiveRow>[] = [
   { name: 'fetched_at', field: 'fetchedAt', type: 'timestamp', required: true },
   { name: 'sort_at', field: 'sortAt', type: 'timestamp', required: true },
   { name: 'archived_at', field: 'archivedAt', type: 'timestamp', required: true },
+  { name: 'comments_url', field: 'commentsUrl', type: 'string', required: false },
 ];
 
 export const ENCLOSURES_COLUMN = 'enclosures';

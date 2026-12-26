@@ -100,12 +100,18 @@ describe('cli', () => {
         since: new Date('2025-01-31T00:00:00Z'),
         dryRun: true,
         force: false,
+        commentsOnly: false,
       },
     ]);
     expect(output.at(-1)).toContain('TTRSS import report (dry run');
     expect(await importRun(['--users', 'pat'])).toBe(2);
     expect(await importRun(['--source', url, '--since', '31/01/2025'])).toBe(2);
     expect(await importRun(['--source', url, '--bogus'])).toBe(2);
+    expect(await importRun(['--source', url, '--comments-only', '--force'])).toBe(2);
+    expect(await importRun(['--source', url, '--comments-only', '--since', '2025-01-31'])).toBe(2);
+    expect(calls).toHaveLength(1);
+    expect(await importRun(['--source', url, '--comments-only', '--users', 'pat'])).toBe(0);
+    expect(calls[1]?.[1]).toMatchObject({ users: ['pat'], commentsOnly: true, force: false });
     outcome = () => {
       throw new ImportError('TTRSS schema version 1 is not supported');
     };

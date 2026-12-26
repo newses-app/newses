@@ -1,6 +1,7 @@
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DuckDBInstance } from '@duckdb/node-api';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { archiveRow, describeArchiveReader } from '../test/archive-reader-contract.ts';
 import { DuckDbArchiveReader } from './duckdb-archive-reader.ts';
@@ -64,5 +65,55 @@ describe('DuckDbArchiveReader compaction', () => {
     await writer.write([archiveRow({ guid: 'b' })]);
     expect(await reader.compact(Date.now() - 1)).toBe(0);
     expect(await files('2024-05')).toHaveLength(2);
+  });
+});
+
+describe('DuckDbArchiveReader with files written before comments links', () => {
+  const FEED = 'https://a.example/feed';
+  const month = () => join(root, 'archive/entries/month=2024-05');
+
+  /** Rewrites the month's files as they were written before the column. */
+  async function dropColumn() {
+    const connection = await (await DuckDBInstance.create()).connect();
+    try {
+      for (const name of await readdir(month())) {
+        const file = join(month(), name);
+        await connection.run(`CREATE OR REPLACE TABLE old AS
+          SELECT * EXCLUDE comments_url FROM read_parquet('${file}', hive_partitioning = false)`);
+        await connection.run(`COPY old TO '${file}' (FORMAT parquet)`);
+      }
+    } finally {
+      connection.closeSync();
+    }
+  }
+
+  it('lists, gets, and merges them, then keeps the links of newer ones', async () => {
+    const { reader, writer } = setup();
+    await writer.write([archiveRow({ guid: 'a', title: 'A' })]);
+    await writer.write([archiveRow({ guid: 'b', title: 'B' })]);
+    await dropColumn();
+    const query = { feedUrls: [FEED], terms: [], after: null, limit: 10 };
+    const links = async () =>
+      (await reader.list(query)).map((row) => [row.guid, row.commentsUrl]).sort();
+
+    expect(await links()).toEqual([
+      ['a', null],
+      ['b', null],
+    ]);
+    expect(await reader.get('2024-05', FEED, 'a')).toMatchObject({ title: 'A', commentsUrl: null });
+    expect(await reader.compact(Date.now() + 60_000)).toBe(1);
+    expect(await readdir(month())).toHaveLength(1);
+
+    await dropColumn();
+    const commentsUrl = 'https://talk.example/c';
+    await writer.write([archiveRow({ guid: 'c', commentsUrl })]);
+    const mixed = [
+      ['a', null],
+      ['b', null],
+      ['c', commentsUrl],
+    ];
+    expect(await links()).toEqual(mixed);
+    expect(await reader.compact(Date.now() + 60_000)).toBe(1);
+    expect(await links()).toEqual(mixed);
   });
 });

@@ -4,7 +4,7 @@ import { z } from 'zod';
  * The version of this contract. A plugin's `apiVersion` must accept it: while the major is 0,
  * additions raise the patch and breaking changes the minor.
  */
-export const PLUGIN_API_VERSION = '0.1.5';
+export const PLUGIN_API_VERSION = '0.1.6';
 
 /**
  * Where a plugin is turned on. Admins enable every plugin for the instance; with `user`, each
@@ -205,6 +205,8 @@ export interface EventEntry {
   id: number;
   title: string;
   link: string | null;
+  /** The page with the article's comments, when its feed gives one; since 0.1.6. */
+  commentsUrl: string | null;
   author: string | null;
   /** ISO 8601; when the article says it was published, else when it was fetched. */
   publishedAt: string;

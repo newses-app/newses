@@ -10,6 +10,7 @@ export const archiveRow = (overrides: Partial<ArchiveRow>): ArchiveRow => ({
   feedTitle: 'A',
   guid: 'g',
   link: null,
+  commentsUrl: null,
   title: null,
   author: null,
   content: null,
@@ -50,6 +51,7 @@ async function fill(writer: ArchiveWriter) {
       guid: 'a3',
       title: 'New title',
       link: 'https://a.example/3',
+      commentsUrl: 'https://talk.example/3',
       content: '<p>Hello</p>',
       text: 'Hello',
       publishedAt: at('2024-06-03T00:00:00Z'),
@@ -89,7 +91,14 @@ export function describeArchiveReader(
       await fill(writer);
       const rows = await reader.list(query);
       expect(rows.map((r) => r.guid)).toEqual(['a3', 'b1', 'a2', 'a1', 'long']);
-      expect(rows[0]).toMatchObject({ id: 42, title: 'New title', content: null, enclosures: [] });
+      expect(rows[0]).toMatchObject({
+        id: 42,
+        title: 'New title',
+        commentsUrl: 'https://talk.example/3',
+        content: null,
+        enclosures: [],
+      });
+      expect(rows[1]?.commentsUrl).toBeNull();
       expect(rows[0]?.sortAt).toEqual(at('2024-06-03T00:00:00Z'));
       expect(rows.at(-1)?.text).toHaveLength(300);
       expect((await reader.list({ ...query, feedUrls: [B] })).map((r) => r.guid)).toEqual(['b1']);
@@ -144,6 +153,7 @@ export function describeArchiveReader(
         id: 42,
         title: 'New title',
         link: 'https://a.example/3',
+        commentsUrl: 'https://talk.example/3',
         content: '<p>Hello</p>',
         text: 'Hello',
         publishedAt: at('2024-06-03T00:00:00Z'),

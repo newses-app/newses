@@ -90,6 +90,7 @@ async function entryFor(userId: number, guid: string, published = false): Promis
       guid,
       title: `Title ${guid}`,
       link: `https://a.example/${guid}`,
+      commentsUrl: `https://talk.example/${guid}`,
       contentHash: guid,
       content: `<p>Text of ${guid}</p>`,
     })
@@ -257,6 +258,7 @@ describe('PluginEventService.dispatch', () => {
               id: one,
               title: 'Title one',
               link: 'https://a.example/one',
+              commentsUrl: 'https://talk.example/one',
               published: true,
               feed: {
                 id: subscription,
