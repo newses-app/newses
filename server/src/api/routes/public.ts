@@ -77,16 +77,29 @@ export const publicRoutes: FastifyPluginAsyncZod<PublicRouteDeps> = (
       const accepted = request.headers['accept-language'];
       if (!shared) return html(reply, 404, notFoundPage(pageLocale(accepted)));
       const owner = await prefs.get(shared.userId);
+      const { id } = shared.entry;
+      const source = (await entries.publicSources(shared.userId, [id])).get(id);
       // Same-origin proxy paths need no origin.
       const [entry] = withImages(owner, [shared.entry], '');
       const locale = pageLocale(accepted, owner.language);
-      return html(reply, 200, sharedEntryPage(entry ?? shared.entry, locale));
+      return html(
+        reply,
+        200,
+        sharedEntryPage({ ...(entry ?? shared.entry), feedTitle: source?.name ?? null }, locale),
+      );
     },
   );
+
+  const sourcesOf = (userId: number, list: Entry[]) =>
+    entries.publicSources(
+      userId,
+      list.map((e) => e.id),
+    );
 
   /** The name of a generated feed's stream in `locale`: its own, else the special feed's. */
   function streamName(stream: Stream, title: string | null, locale: string): string {
     if (title) return title;
+    if (stream.subscriptionId !== undefined) return translate(locale, 'untitled');
     const key: MessageKey =
       stream.categoryId === 0
         ? 'streamUncategorised'
@@ -138,6 +151,7 @@ export const publicRoutes: FastifyPluginAsyncZod<PublicRouteDeps> = (
         );
         xml = publicFeedXml(
           list,
+          await sourcesOf(resolved.userId, list),
           {
             title: translate(locale, 'publishedTitle'),
             description: translate(locale, 'publishedDescription'),
@@ -159,6 +173,7 @@ export const publicRoutes: FastifyPluginAsyncZod<PublicRouteDeps> = (
         const name = streamName(resolved.stream, resolved.title, locale);
         xml = publicFeedXml(
           withImages(owner, list, base),
+          await sourcesOf(resolved.userId, list),
           { title: name, description: translate(locale, 'generatedDescription', { stream: name }) },
           { site: `${base}/`, self },
         );

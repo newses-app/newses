@@ -449,6 +449,7 @@ Data level:
 - The archive of a feed is open to its current subscribers only.
 - Themes: every user reads shared ones; only the author changes, publishes, or deletes one; admins may unpublish anyone's.
 - A published feed or shared entry is readable by anyone holding its key or share id; only the owner regenerates the key or revokes the share.
+- A feed's address, which can hold a private token, never appears in public feeds, share pages, or emailed articles, not even as an untitled feed's name.
 
 Admins:
 - Manage users (create, change role, disable, delete, reset password or 2FA), set per-site minimum intervals, and unpublish themes. The last active admin cannot be demoted, disabled, or deleted.
@@ -519,6 +520,7 @@ Push:
 
 - `/public/share/<uuid>`: a shared entry as a server-rendered HTML page. `user_entries.share_id` is a random UUID set when the user shares the entry and cleared when they revoke it. The page's text is in the viewer's `Accept-Language`, else its owner's `language`, else English, with `Vary: Accept-Language`; the not-found page skips the owner.
 - `/public/feeds/<key>`: RSS 2.0, with content, of what the key opens. Keys are 32 random bytes (base64url) in `access_keys`, stored as is so the address can be shown again; regenerating replaces one. Titles and descriptions, like the OPML export's title, are in the owner's `language`. Feeds set no `<language>`, which would claim one for the articles.
+  - An item's `<source>` names its feed as the user does, else as the feed names itself, with the site's address: without login, query, or fragment, and only its origin when a feed gives its own address as its site's. A page's is its host and origin. Items without a name or site address have none.
   - A `published` key, one per user: the user's 50 newest published entries.
   - A `stream` key (API 1.20), one per user and stream, created when the user asks for the stream's address: a generated feed of one subscription, category (subcategories included, or Uncategorised), label, or All, Fresh, Starred, or Recently read, newest first, titled with the stream's name. Tags, Published, and Kept have none. `q` (the search syntax, in the owner's time zone), `view=unread`, and `limit` (default 50, at most 200) narrow it. Entries of feed sources with credentials are left out, and subscriptions with credentials get no key. Deleting the subscription, category, or label deletes its key. Reading it marks nothing read.
 - `/public.php?op=rss&key=<key>` and `/public.php?op=share&key=<uuid>`, TTRSS's addresses for the same pages, redirect (301) to them, the key alone choosing the feed; TTRSS's `q`, `view-mode=unread`, and `limit` carry over. Other `public.php` requests answer 404.

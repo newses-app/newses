@@ -98,7 +98,7 @@
 
 | Feature | Phase | Acceptance criteria |
 |---|---|---|
-| Published feed | P2 | Per-user public RSS feed of published entries at a secret-key URL; key can be regenerated |
+| Published feed | P2 | Per-user public RSS feed of published entries at a secret-key URL, each with the name and site of its feed; key can be regenerated |
 | Share link | P2 | Per-entry public read-only URL (unguessable UUID); can be revoked |
 | Publish a page | Published pages | Any web page joins the user's published feed with an optional title and text; a missing title or text is taken from the page, and a page that cannot be read is still published; publishing the same address again updates it; works from Settings and TTRSS clients |
 | Bookmarklets | Published pages | "Save to Newses", "Publish in Newses", and "Subscribe in Newses" bookmarklets in Settings → Sharing open the app's Save, Publish, or Subscribe dialog filled in with the page (its title, and its selected text as the note or text), through sign-in, without acting on their own |

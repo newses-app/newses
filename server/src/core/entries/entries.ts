@@ -13,6 +13,7 @@ import type { Db } from '../../db/client.ts';
 import { enclosures, userEntries } from '../../db/schema.ts';
 import { assertMaxLength, DomainError } from '../errors.ts';
 import { PAGES_SOURCE_URL } from '../feeds/pages.ts';
+import { httpUrl, publicSiteUrl } from '../feeds/url.ts';
 import type { Realtime } from '../ports.ts';
 import { shownCondition, streamCondition } from './streams.ts';
 import { entrySearch, searchLanguages } from './search.ts';
@@ -59,6 +60,14 @@ export interface ListOptions {
   sortedBefore?: Date | undefined;
   /** Leave out entries of feeds read with credentials, for lists anyone with a link can read. */
   withoutCredentialed?: boolean | undefined;
+}
+
+/** Where an entry is from, as anyone may see it: never its feed's address. */
+export interface PublicSource {
+  /** The feed as the user named it, else as it names itself; a page's host. */
+  name: string | null;
+  /** The site's address. */
+  url: string | null;
 }
 
 export interface EntryFlags {
@@ -700,6 +709,36 @@ export class EntryService {
     const entry = toEntry(row);
     await this.#attachEnclosures([row], [entry]);
     return { userId: row.user_id, entry };
+  }
+
+  /**
+   * Where the user's entries among `ids` are from, for what others can read. `feedTitle` is no
+   * use there: an untitled feed's is its address, which can hold a private token.
+   */
+  async publicSources(userId: number, ids: readonly number[]): Promise<Map<number, PublicSource>> {
+    if (ids.length === 0) return new Map();
+    const result = await this.#db.execute<{
+      id: string;
+      link: string | null;
+      name: string | null;
+      feed_url: string;
+      site_url: string | null;
+    }>(sql`
+      SELECT ue.id, e.link, coalesce(s.title, fs.title) AS name, fs.url AS feed_url, fs.site_url
+      FROM ${HEADLINE_FROM}
+      WHERE ue.user_id = ${userId} AND ue.id = ANY(${sql.param([...ids])}::bigint[])`);
+    return new Map(
+      result.rows.map((row) => {
+        if (row.feed_url !== PAGES_SOURCE_URL)
+          return [
+            Number(row.id),
+            { name: row.name, url: publicSiteUrl(row.site_url, row.feed_url) },
+          ];
+        const href = httpUrl(row.link);
+        const page = href ? new URL(href) : null;
+        return [Number(row.id), { name: page?.hostname ?? null, url: page && `${page.origin}/` }];
+      }),
+    );
   }
 
   /** The user's most recently published entries, with content, for their public feed. */

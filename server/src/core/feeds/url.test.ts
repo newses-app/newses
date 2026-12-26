@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeFeedUrl, normalizePageUrl } from './url.ts';
+import { normalizeFeedUrl, normalizePageUrl, publicSiteUrl } from './url.ts';
 
 describe('normalizeFeedUrl', () => {
   it.each([
@@ -36,4 +36,24 @@ describe('normalizePageUrl', () => {
       expect(() => normalizePageUrl(input)).toThrow(/URL/);
     },
   );
+});
+
+describe('publicSiteUrl', () => {
+  const FEED = 'https://site.invalid/feeds/t0ken.xml?key=s3cret';
+
+  it.each([
+    ['https://site.invalid', 'https://site.invalid/'],
+    ['https://site.invalid/r/vue/', 'https://site.invalid/r/vue/'],
+    ['https://user:pass@site.invalid/blog?key=s3cret#top', 'https://site.invalid/blog'],
+    // The feed's own address, however it is written.
+    [FEED, 'https://site.invalid/'],
+    ['http://site.invalid/feeds/t0ken.xml/', 'http://site.invalid/'],
+  ])('%s → %s', (site, expected) => {
+    expect(publicSiteUrl(site, FEED)).toBe(expected);
+  });
+
+  it('is null without an http(s) site address', () => {
+    expect(publicSiteUrl(null, FEED)).toBeNull();
+    expect(publicSiteUrl('javascript:alert(1)', FEED)).toBeNull();
+  });
 });
