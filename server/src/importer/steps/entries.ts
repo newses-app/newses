@@ -6,7 +6,7 @@ import { SHARED_SOURCE, SHARED_URL_CONFLICT } from '../../core/feeds/credentials
 import { IMPORTED_GUID_PREFIX, purgeDaysSql, sha256 } from '../../core/feeds/ingest.ts';
 import { pageGuid, pagesSourceId } from '../../core/feeds/pages.ts';
 import { sanitizeContent, sanitizeTitle, stripControlChars } from '../../core/feeds/sanitize.ts';
-import { normalizeFeedUrl, normalizePageUrl } from '../../core/feeds/url.ts';
+import { httpUrl, normalizeFeedUrl, normalizePageUrl } from '../../core/feeds/url.ts';
 import type { ArchivedEnclosure, ArchiveRow } from '../../core/ports.ts';
 import { enclosures, entries, userEntries } from '../../db/schema.ts';
 import type { ImportContext, ImportStep } from '../importer.ts';
@@ -37,6 +37,7 @@ interface SourceEntryRow {
   marked_otherwise: boolean;
   title: string;
   link: string;
+  comments: string;
   content: string;
   author: string;
   lang: string | null;
@@ -61,7 +62,7 @@ const ENTRY_QUERY = (after: string, limit: string) => `
     (coalesce(ue.note, '') <> '' OR ue.uuid <> '' OR EXISTS (
       SELECT 1 FROM ttrss_user_labels2 ul JOIN ttrss_labels2 l ON l.id = ul.label_id
       WHERE ul.article_id = ue.ref_id AND l.owner_uid = ue.owner_uid)) AS marked_otherwise,
-    e.title, e.link, e.content, e.author, e.lang,
+    e.title, e.link, e.comments, e.content, e.author, e.lang,
     e.updated AT TIME ZONE 'UTC' AS updated, e.date_entered AT TIME ZONE 'UTC' AS date_entered,
     e.date_updated AT TIME ZONE 'UTC' AS date_updated
   FROM ttrss_user_entries ue JOIN ttrss_entries e ON e.id = ue.ref_id
@@ -160,6 +161,13 @@ function pageUrl(link: string): string | null {
   }
 }
 
+/** TTRSS cuts comments addresses to this many characters; one that long may lead elsewhere. */
+const TTRSS_COMMENTS_LENGTH = 245;
+
+/** The address of a TTRSS article's comments, or null when it is cut or not an http(s) URL. */
+export const importedCommentsUrl = (comments: string): string | null =>
+  comments.length < TTRSS_COMMENTS_LENGTH ? httpUrl(stripControlChars(comments)) : null;
+
 /** The shared entry for a TTRSS article, sanitised as ingest stores fetched items. */
 function sharedEntry(row: SourceEntryRow, feedSourceId: number): Prepared['entry'] {
   const title = sanitizeTitle(row.title);
@@ -171,6 +179,7 @@ function sharedEntry(row: SourceEntryRow, feedSourceId: number): Prepared['entry
     feedSourceId,
     guid: `${IMPORTED_GUID_PREFIX}${contentHash}`,
     link,
+    commentsUrl: importedCommentsUrl(row.comments),
     title,
     author: row.author ? sanitizeTitle(row.author) : null,
     content,
@@ -252,6 +261,7 @@ class Archiver {
         feedTitle: feed.title,
         guid: entry.guid,
         link: entry.link ?? null,
+        commentsUrl: entry.commentsUrl ?? null,
         title: entry.title ?? null,
         author: entry.author ?? null,
         content: entry.content ?? null,
@@ -354,7 +364,10 @@ async function writeBatch(
           .values([...values.values()])
           .onConflictDoUpdate({
             target: [entries.feedSourceId, entries.guid],
-            set: { guid: sql`excluded.guid` },
+            set: {
+              guid: sql`excluded.guid`,
+              commentsUrl: sql`coalesce(${entries.commentsUrl}, excluded.comments_url)`,
+            },
           })
           .returning({ id: entries.id, feedSourceId: entries.feedSourceId, guid: entries.guid });
   const entryIds = new Map(written.map((e) => [`${String(e.feedSourceId)} ${e.guid}`, e.id]));

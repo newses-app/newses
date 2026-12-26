@@ -9,7 +9,7 @@ import { PluginSettingsService } from '../core/plugins/settings.ts';
 import { createDb } from '../db/client.ts';
 import { importTtrss } from '../importer/importer.ts';
 import { TtrssSource } from '../importer/source.ts';
-import { IMPORT_STEPS } from '../importer/steps.ts';
+import { COMMENTS_STEPS, IMPORT_STEPS } from '../importer/steps.ts';
 import { runCli } from './cli-commands.ts';
 import { createArchiveWriter, createBlobStore } from './feed-deps.ts';
 import { createRuntime } from './runtime.ts';
@@ -42,7 +42,7 @@ try {
           {
             db,
             source,
-            steps: IMPORT_STEPS,
+            steps: options.commentsOnly ? COMMENTS_STEPS : IMPORT_STEPS,
             purgeDays: config.feeds.purgeDays,
             archive: createArchiveWriter(config, createBlobStore(config)),
             feedCredentials,

@@ -76,6 +76,7 @@ export interface PluginEntry {
   id: number;
   title: string;
   link: string | null;
+  commentsUrl: string | null;
   author: string | null;
   publishedAt: string;
   published: boolean;

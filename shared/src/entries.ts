@@ -96,6 +96,8 @@ export const entrySchema = z.object({
   feedTitle: z.string().nullable(),
   title: z.string().nullable(),
   link: z.string().nullable(),
+  /** The page with the article's comments, when its feed gives one; absent before API 1.22. */
+  commentsUrl: z.string().nullable().optional(),
   author: z.string().nullable(),
   /** Language tag of the article, when its feed gives one; absent before API 1.7. */
   lang: z.string().nullable().optional(),

@@ -69,7 +69,10 @@ export class ArticleMailService {
         reason: 'email_unconfirmed',
       });
     }
-    const entry = await entries.get(user.id, entryId);
+    const stored = await entries.get(user.id, entryId);
+    // Recipients must not get an untitled feed's address, which can be private.
+    const source = (await entries.publicSources(user.id, [entryId])).get(entryId);
+    const entry = { ...stored, feedTitle: source?.name ?? null };
     if (include === 'link' && !isHttp(entry.link)) {
       throw new DomainError('invalid_input', 'This article has no web address', {
         reason: 'article_no_address',

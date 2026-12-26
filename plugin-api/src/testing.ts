@@ -228,6 +228,7 @@ export function fixtureEntry(overrides: Partial<EventEntry> = {}): EventEntry {
     id,
     title: `Article ${String(id)}`,
     link: `https://news.example/articles/${String(id)}`,
+    commentsUrl: null,
     author: null,
     publishedAt: '2026-01-01T08:00:00.000Z',
     published: false,

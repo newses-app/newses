@@ -77,6 +77,19 @@ describe('articleMail', () => {
     );
   });
 
+  it('links to the comments, unless the article is its own discussion', () => {
+    const commentsUrl = 'https://talk.example/1?a&b';
+    const { html, text } = mail({ entry: { ...ENTRY, commentsUrl }, include: 'link' });
+    expect(html).toContain('href="https://talk.example/1?a&amp;b"');
+    expect(html).toContain('>Comments</a>');
+    expect(text).toContain(
+      'Read the original: https://news.example/a?x=1&y=2\n\nComments: https://talk.example/1?a&b\n',
+    );
+    const own = mail({ entry: { ...ENTRY, commentsUrl: ENTRY.link } });
+    expect(own.html).not.toContain('>Comments</a>');
+    expect(own.text).not.toContain('Comments:');
+  });
+
   it('sends the excerpt and the link alone, and names an untitled article', () => {
     const { subject, html, text } = mail({
       entry: { ...ENTRY, title: null },

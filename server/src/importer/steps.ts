@@ -1,5 +1,6 @@
 import type { ImportStep } from './importer.ts';
 import { categoriesStep } from './steps/categories.ts';
+import { commentsStep } from './steps/comments.ts';
 import { digestStep } from './steps/digest.ts';
 import { entriesStep } from './steps/entries.ts';
 import { feedsStep } from './steps/feeds.ts';
@@ -25,3 +26,6 @@ export const IMPORT_STEPS: readonly ImportStep[] = [
   fullTextStep,
   digestStep,
 ];
+
+/** The only step of a `--comments-only` run. */
+export const COMMENTS_STEPS: readonly ImportStep[] = [commentsStep];

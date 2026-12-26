@@ -1,4 +1,4 @@
-import type { Entry } from '@newses/shared';
+import { commentsLink, type Entry } from '@newses/shared';
 import { LOCALES } from '@newses/shared/locales';
 import { VIDEO_FRAME_SOURCES } from '@newses/shared/web-csp';
 import { escapeHtml } from '../core/html.ts';
@@ -82,6 +82,16 @@ export function sharedEntryPage(entry: Entry, locale: string): string {
       new Date(date).toLocaleDateString(locale, { dateStyle: 'long', timeZone: 'UTC' }),
     )}</time>`,
   ].filter(Boolean);
+  const links = [
+    isHttp(entry.link) && { url: entry.link, label: text.readOriginal },
+    { url: commentsLink(entry), label: text.comments },
+  ].flatMap((item) =>
+    item && item.url
+      ? [
+          `<a href="${escapeHtml(item.url)}" rel="noopener noreferrer">${escapeHtml(item.label)}</a>`,
+        ]
+      : [],
+  );
   const attachments = (entry.enclosures ?? []).filter((e) => isHttp(e.url));
   const lang = entry.lang ? ` lang="${escapeHtml(entry.lang)}"` : '';
   return page(
@@ -108,7 +118,7 @@ ${
     : ''
 }
 </article>
-${isHttp(entry.link) ? `<p><a href="${escapeHtml(entry.link)}" rel="noopener noreferrer">${escapeHtml(text.readOriginal)}</a></p>` : ''}
+${links.length ? `<p>${links.join(' · ')}</p>` : ''}
 <footer>${escapeHtml(text.sharedFrom)}</footer>`,
   );
 }

@@ -321,6 +321,7 @@ describe('test digests', () => {
       {
         guid: 'g1',
         link: 'https://news.example/1',
+        commentsUrl: null,
         title: 'Vote',
         author: null,
         content: '<p>About the vote.</p>',

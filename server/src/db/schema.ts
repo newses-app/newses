@@ -365,6 +365,8 @@ export const entries = pgTable(
       .references(() => feedSources.id, { onDelete: 'cascade' }),
     guid: text('guid').notNull(),
     link: text('link'),
+    // The page with its comments; not part of the content hash, so gaining one is no update.
+    commentsUrl: text('comments_url'),
     title: text('title'),
     author: text('author'),
     content: text('content'),

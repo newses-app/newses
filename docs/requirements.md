@@ -38,6 +38,7 @@
 |---|---|---|
 | Subscribe by URL | P1 | Accepts a feed URL or a web page URL; page URLs resolve via `<link rel="alternate">` autodiscovery, prompting when several feeds are found |
 | Feed formats | P1 | RSS 0.9x/2.0, RSS 1.0/RDF, Atom 0.3/1.0, JSON Feed 1.x parse into the same entry model, including media/enclosure elements |
+| Comments links | Migration and search | The address of an article's comments, when its RSS or Atom feed gives one, opens from the article (archived ones too), its share page, and emails of it, unless the article is its own discussion; published and generated feeds, TTRSS clients, and plugins get it; the TTRSS import brings TTRSS's, also to articles imported before |
 | Categories | P1 | Nested categories; create, rename, delete, reorder, collapse one or all, move feeds by drag and drop |
 | OPML import/export | P1 | Round-trips feeds and nested categories; imports a TTRSS OPML export without loss of feed URLs or category structure |
 | Background updates | P1 | Per-feed interval (default global setting); conditional GET via ETag/Last-Modified; exponential backoff on failure; honours `Retry-After`/HTTP 429; manual "update now" |
@@ -98,7 +99,7 @@
 
 | Feature | Phase | Acceptance criteria |
 |---|---|---|
-| Published feed | P2 | Per-user public RSS feed of published entries at a secret-key URL; key can be regenerated |
+| Published feed | P2 | Per-user public RSS feed of published entries at a secret-key URL, each with the name and site of its feed; key can be regenerated |
 | Share link | P2 | Per-entry public read-only URL (unguessable UUID); can be revoked |
 | Publish a page | Published pages | Any web page joins the user's published feed with an optional title and text; a missing title or text is taken from the page, and a page that cannot be read is still published; publishing the same address again updates it; works from Settings and TTRSS clients |
 | Bookmarklets | Published pages | "Save to Newses", "Publish in Newses", and "Subscribe in Newses" bookmarklets in Settings → Sharing open the app's Save, Publish, or Subscribe dialog filled in with the page (its title, and its selected text as the note or text), through sign-in, without acting on their own |
