@@ -1,57 +1,31 @@
-// Builds the desktop app into out/: the main process and preload bundles, the native web build,
-// the licences of what the bundles and Electron add to it, and the window icon. `--skip-web` keeps the web build out (the dev server serves it instead).
+// Builds the desktop app into out/: the native web build, the main process and preload bundles
+// with the licences of what they and Electron add to it (electron.vite.config.ts), and the window
+// icon. `--skip-web` keeps the web build out (the dev server serves it instead).
 import { spawnSync } from 'node:child_process';
-import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { PLATFORM_LICENSES_FILE } from '@newses/shared/client';
-import { checkLicenses, packageLicenses } from '@newses/shared/third-party-licenses';
-import { build } from 'esbuild';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const out = `${root}out`;
 const web = fileURLToPath(new URL('../../web/', import.meta.url));
+const shell = process.platform === 'win32';
+
+/** Runs a pnpm command in the desktop package, ending the build when it fails. */
+function pnpm(...args: string[]) {
+  const { status } = spawnSync('pnpm', args, { cwd: root, stdio: 'inherit', shell });
+  if (status !== 0) process.exit(status ?? 1);
+}
 
 await rm(out, { recursive: true, force: true });
 await mkdir(`${root}build`, { recursive: true });
 
 if (!process.argv.includes('--skip-web')) {
-  const result = spawnSync('pnpm', ['--filter', '@newses/web', 'build:native'], {
-    stdio: 'inherit',
-    shell: process.platform === 'win32',
-  });
-  if (result.status !== 0) process.exit(result.status ?? 1);
+  pnpm('--filter', '@newses/web', 'build:native');
   await cp(`${web}dist-native`, `${out}/web`, { recursive: true });
 }
 
-// Sandboxed preloads must be single CommonJS files; the main process uses the same format.
-const bundles = await build({
-  entryPoints: { main: `${root}src/main.ts`, preload: `${root}src/preload.ts` },
-  outdir: out,
-  outExtension: { '.js': '.cjs' },
-  bundle: true,
-  platform: 'node',
-  format: 'cjs',
-  target: 'node24',
-  external: ['electron'],
-  sourcemap: 'linked',
-  metafile: true,
-  logLevel: 'warning',
-});
-
-// Electron ships its own and Chromium's licence files (LICENSE.electron.txt, LICENSES.chromium.html)
-// beside the app; Help → Licenses opens Chromium's.
-await mkdir(`${out}/web`, { recursive: true });
-await writeFile(
-  `${out}/web/${PLATFORM_LICENSES_FILE}`,
-  JSON.stringify(
-    checkLicenses(
-      packageLicenses([
-        ...Object.keys(bundles.metafile.inputs),
-        `${root}node_modules/electron/package.json`,
-      ]),
-    ),
-  ),
-);
+// electron-vite would otherwise warn that there is no renderer.
+pnpm('exec', 'electron-vite', 'build', '--ignoreConfigWarning');
 
 // The window icon, and electron-builder's source for the Linux icons. Windows uses the committed
 // resources/icon.ico; regenerate it when the icon changes:

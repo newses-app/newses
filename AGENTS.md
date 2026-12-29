@@ -21,7 +21,7 @@ Newses: a self-hosted RSS reader replacing Tiny Tiny RSS. TypeScript monorepo: N
 | `pnpm --filter @newses/server feeds:auth` | Test feeds behind HTTP Basic auth on `0.0.0.0:8090` (`--port`, `--every` minutes per item), listing their URLs and logins; from the Docker stack via `host.docker.internal`, with `FETCH_ALLOW_PRIVATE_NETWORKS=true` |
 | `pnpm --filter @newses/web dev` | Web app with hot reload; proxies `/api` to a server on `localhost:8080` |
 | `pnpm --filter @newses/web build:native` | Web app for the desktop and mobile apps, in `web/dist-native` |
-| `pnpm --filter @newses/desktop dev` | Desktop app against the web app's dev server, with hot reload |
+| `pnpm --filter @newses/desktop dev` | Desktop app against the web app's dev server, with hot reload; restarts when the main process or preload changes |
 | `pnpm --filter @newses/desktop build:linux` / `build:win` | Unsigned desktop packages in `desktop/release` (AppImage and deb; NSIS installer, built on Windows) |
 | `pnpm --filter @newses/desktop build:win:signed` | Signed NSIS installer (on Windows), with the values in `desktop/electron-builder.env` |
 | `scripts/windows-signing-setup.sh` | Creates the release pipeline's Azure app registration and signer role on the existing Artifact Signing profile; writes `desktop/electron-builder.env`, `docker/.env`'s signing values with `--docker`, and SSM parameters with `--ssm` (`--help`) |
