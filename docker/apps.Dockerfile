@@ -28,8 +28,8 @@ RUN set -eu; \
       "https://repo1.maven.org/maven2/net/jsign/jsign/$JSIGN_VERSION/jsign-$JSIGN_VERSION.jar"; \
     echo "$JSIGN_SHA256  $JSIGN_JAR" | sha256sum -c -
 
-# The Android SDK, as the release pipeline's Linux leg installs it (mobile/android/variables.gradle),
-# with the build tools a Capacitor plugin asks for; Gradle can add others, as the SDK is node's.
+# The Android SDK, as the release pipeline's Linux leg installs it (mobile/android/variables.gradle);
+# Gradle can add other packages, as the SDK is node's.
 # The checksum is the SHA-256 of the file whose SHA-1 Google's repository2-3.xml lists.
 ENV ANDROID_HOME=/opt/android-sdk \
     JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
@@ -44,7 +44,7 @@ RUN set -eu; \
     rm /tmp/cmdline-tools.zip; \
     (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null; \
     "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-      'platforms;android-36' 'build-tools;36.0.0' 'build-tools;35.0.0' platform-tools >/dev/null; \
+      'platforms;android-37.0' 'build-tools;36.0.0' platform-tools >/dev/null; \
     chown -R node:node "$ANDROID_HOME"
 
 RUN corepack enable

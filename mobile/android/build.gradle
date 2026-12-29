@@ -8,7 +8,7 @@ buildscript {
         gradlePluginPortal()
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:8.13.0'
+        classpath 'com.android.tools.build:gradle:9.4.1'
         // CycloneDX SBOM of the app's dependencies (infra/src/release/sbom.ts).
         classpath 'org.cyclonedx.bom:org.cyclonedx.bom.gradle.plugin:3.4.1'
 

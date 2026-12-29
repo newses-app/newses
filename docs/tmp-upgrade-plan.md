@@ -7,10 +7,10 @@ Three upgrades were blocked on upstream releases. All three blockers are now cle
 | Issue | Was waiting for | Now | Verdict | Status |
 |---|---|---|---|---|
 | #223 Vuetify | `undefined` accepted by optional props | Fixed in 4.4.2 (vuetifyjs/vuetify#23486, your report); covers props, listeners, and slots | Ready, small | Done |
-| #12 electron-vite | A stable release with Vite 8 | 6.0.0, peer `vite ^6 \|\| ^7 \|\| ^8` | Ready, medium; three gaps to handle (step 2) | Done, awaiting commit |
-| #222 Capacitor 9 | `@aparajita/capacitor-secure-storage` for 9 | 9.0.0, peer `@capacitor/core >=9`; core is at 9.2.1 and every official plugin we use has a 9.x | Ready, largest: Android toolchain majors, and Android 7 is dropped | Not started |
+| #12 electron-vite | A stable release with Vite 8 | 6.0.0, peer `vite ^6 \|\| ^7 \|\| ^8` | Ready, medium; three gaps to handle (step 2) | Done |
+| #222 Capacitor 9 | `@aparajita/capacitor-secure-storage` for 9 | 9.0.0, peer `@capacitor/core >=9`; core is at 9.2.1 and every official plugin we use has a 9.x | Ready, largest: Android toolchain majors, and Android 7 is dropped | Done, awaiting commit and phone test |
 
-These verdicts come from release notes, published packages, and source. #223 and #12 have since been installed, built, and tested.
+These verdicts come from release notes, published packages, and source. All three have since been installed, built, and tested; Capacitor 9 has not yet run on a phone.
 
 **Decided:** compile against SDK 37 but keep `targetSdk` 36, so servers on the home network stay reachable without Android 17's new permission.
 
