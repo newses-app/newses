@@ -77,7 +77,7 @@ export const SOURCES: Record<Deliverable, DeliverableSources> = {
   },
   image: { pnpm: [], input: true },
   web: { pnpm: [{ filter: '@newses/web', prod: true }] },
-  // esbuild bundles the main process, so desktop has only devDependencies: of those, the app
+  // electron-vite bundles the main process, so desktop has only devDependencies: of those, the app
   // ships electron-updater and runs on Electron (whose own dependencies only install it).
   desktop: {
     pnpm: [

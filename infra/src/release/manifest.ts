@@ -514,7 +514,7 @@ export function renderIndex(manifest: ReleaseManifest, sboms: SbomFiles, openapi
     ],
     [
       'Android',
-      'APK for Android 7 and later; open it on the phone and allow installs from your browser',
+      'APK for Android 8 and later; open it on the phone and allow installs from your browser',
       'android',
       manifest.android,
     ],

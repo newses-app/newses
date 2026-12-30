@@ -26,13 +26,6 @@ updates:
       # Types match the Node the server runs on (.nvmrc, the Docker image): Node 24.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
-      # Capacitor 9 waits for a @aparajita/capacitor-secure-storage release that supports it;
-      # 8.0.1 depends on @capacitor/core 8.
-      - dependency-name: '@capacitor/*'
-        update-types: ['version-update:semver-major']
-      # Vuetify 4.4's prop types leave out undefined, which exactOptionalPropertyTypes rejects.
-      - dependency-name: vuetify
-        versions: ['4.4.x']
   - package-ecosystem: docker
     directory: /docker
     schedule:

@@ -16,7 +16,7 @@
 | Observability | OpenTelemetry API and Node SDK (OTLP); `@fastify/otel`, pg-boss's built-in tracing, pg and Node runtime instrumentation; nodemailer for alert email. AWS: ADOT Lambda layer to X-Ray, SNS, AWS Budgets |
 | Email | nodemailer: SMTP; on AWS its SES transport (SES v2 API) |
 | Web | Vue 3, Vite, Vuetify 4, Pinia, Vue Router, TanStack Vue Query, vue-i18n |
-| Desktop | Electron, esbuild, electron-builder |
+| Desktop | Electron, electron-vite, electron-builder |
 | Mobile | Capacitor (Android) |
 | Tests | Vitest (v8 coverage), Testcontainers (Postgres), Playwright, axe-core (WCAG 2.2 AA scans in the Playwright suite) |
 | Infrastructure | AWS CDK (TypeScript) |
@@ -155,7 +155,7 @@ Native build (`build:native`, `web/dist-native`), bundled by the desktop and mob
 
 ## Desktop app
 
-`desktop/`: Electron for Windows and Linux (x64). esbuild bundles the main process and preload into `out/`, beside the native web build (`out/web`); electron-builder packages a per-user NSIS installer, a zip of the app (runs without installing; not updated by electron-updater), a portable exe, an AppImage, and a deb.
+`desktop/`: Electron for Windows and Linux (x64). electron-vite (`desktop/electron.vite.config.ts`) bundles the main process and preload into `out/`, each as one CommonJS file, beside the native web build (`out/web`), which `web` builds itself; electron-builder packages a per-user NSIS installer, a zip of the app (runs without installing; not updated by electron-updater), a portable exe, an AppImage, and a deb.
 
 - The web build is served from `app://newses`, a privileged standard scheme: client-side routes fall back to `index.html`, and responses carry the native CSP as a header. The API sees that origin.
 - The window has context isolation, the sandbox, no Node integration, and no webviews. New windows are denied and navigation away from the app is blocked; http(s) links open in the system browser. The only `mailto:` the app opens is the bridge's shared link, which the main process builds from a title, text, and http(s) URL. Only the notification and clipboard-write permissions are granted.
@@ -171,7 +171,7 @@ Native build (`build:native`, `web/dist-native`), bundled by the desktop and mob
 - The tray and application menu use `desktop/src/locales`, in the language the app reports (`setLanguage`), kept in `settings.json` for menus built before the window runs; on first run, the system's. Each menu role has its label, as Electron's stay English.
 - Optional, in settings: keep running in the tray when the window closes (Open, Check now, with several profiles a Profiles submenu marking the active one, Quit; picking another shows the window and moves the app there), and start at login (`--hidden`, straight to the tray when it is on; a login item on Windows, an XDG autostart entry on Linux; not offered by the portable exe). Desktop options live in `settings.json`.
 - Updates (release builds only; electron-updater on the stage's `/downloads` feed): checked at launch and every 6 h. AppImages and signed NSIS installs (uninstaller beside the exe, publisher in the feed config) download in the background and install on restart or quit; updates must carry the same Windows publisher. A deb, the Windows zip, or the portable exe gets a link to the downloads page instead. Prereleases update to newer prereleases (semver order).
-- `pnpm dev` serves `app://newses` from the web app's Vite dev server in native mode, so the origin and bridge match the packaged app.
+- `pnpm dev` serves `app://newses` from the web app's Vite dev server in native mode, so the origin and bridge match the packaged app, and restarts Electron when the main process or preload bundle changes.
 
 ## Mobile app
 
@@ -736,7 +736,7 @@ What each build bundles, as `{ name, version, license, text, notice, url }` entr
 | Build | File | From |
 |---|---|---|
 | Web (both modes) | `third-party-licenses.json` beside `index.html`, precached | Rollup chunks and assets of the app and service worker builds (`web/vite.config.ts`) |
-| Desktop | `third-party-licenses-platform.json` beside the web build | esbuild metafile of the main and preload bundles, and Electron; Electron's `LICENSE.electron.txt` and `LICENSES.chromium.html` sit beside the executable |
+| Desktop | `third-party-licenses-platform.json` beside the web build | Rolldown chunks of the main and preload bundles (`desktop/electron.vite.config.ts`), and Electron; Electron's `LICENSE.electron.txt` and `LICENSES.chromium.html` sit beside the executable |
 | Android | `third-party-licenses-platform.json` beside the web build | esbuild metafile of the bridge, the plugin packages, and, with an APK, the release classpath's CycloneDX SBOM (texts linked, not shipped) |
 | Server | `third-party-licenses.json` beside `server/src/licenses.ts` (Docker) or the Lambda handler | Docker: installed `node_modules`, and the plugins' with `compose.plugins.yaml`; AWS: esbuild metafile (plugins included) and the installed argon2 |
 
