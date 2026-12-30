@@ -2,6 +2,7 @@
 // the tick Lambda's tasks, one per EventBridge schedule (lambda/tick.ts). Each run is tracked in
 // the ops statistics.
 import { writeFile } from 'node:fs/promises';
+import type { JobName } from '@newses/shared';
 import type { AuthServices } from '../core/auth/index.ts';
 import type { SyncService } from '../core/entries/sync.ts';
 import type { FeedServices } from '../core/feeds/index.ts';
@@ -119,7 +120,7 @@ export function scheduleWorkerTasks(
   heartbeatFile: string,
 ): void {
   const { feeds, digest, ops, archive, logger } = deps;
-  const task = (name: string, intervalSeconds: number, run: () => Promise<void>) => {
+  const task = (name: JobName, intervalSeconds: number, run: () => Promise<void>) => {
     scheduler.every(name, intervalSeconds, () =>
       trackRun(ops.recorder, name, run, { kind: 'task' }),
     );
@@ -179,7 +180,7 @@ const TICK_TASKS = {
 /** The tick Lambda's handler: runs the event's task, then writes the run's statistics. */
 export function createTickHandler(deps: TaskDeps): (event: TickEvent) => Promise<void> {
   const { feeds, digest, ops, archive, logger } = deps;
-  const tracked = (name: string, run: () => Promise<unknown>) =>
+  const tracked = (name: JobName, run: () => Promise<unknown>) =>
     trackRun(ops.recorder, name, run, { kind: 'task' });
 
   async function run(event: TickEvent): Promise<void> {

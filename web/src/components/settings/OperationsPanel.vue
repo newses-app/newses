@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { AuditEvent, OpsWindow } from '@newses/shared';
+import { AUDIT_EVENTS } from '@newses/shared/client';
 import { mdiAlertCircle, mdiAlert, mdiCheckCircle, mdiDelete } from '@mdi/js';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { computed, ref } from 'vue';
@@ -16,9 +17,11 @@ import {
   formatShare,
   splitAlerts,
 } from '../../lib/ops-format.ts';
+import { alertRuleName, alertText, auditEventName, jobName } from '../../lib/ops-text.ts';
 import { useUiStore } from '../../stores/ui.ts';
 
-const { t, locale } = useI18n();
+const i18n = useI18n();
+const { t, locale } = i18n;
 const errorText = useErrorText();
 const ui = useUiStore();
 const queryClient = useQueryClient();
@@ -123,25 +126,19 @@ const jobTrend = computed(() => jobs.data.value?.hourly.map((h) => h.runs) ?? []
 const jobFailures = computed(() => jobs.data.value?.hourly.map((h) => h.failures) ?? []);
 const clientNames = ['web', 'desktop', 'mobile', 'greader', 'ttrss', 'other'];
 
-const AUDIT_EVENTS = [
-  'login',
-  'login_failed',
-  'login_throttled',
-  'logout',
-  'password_changed',
-  'two_factor_enabled',
-  'two_factor_disabled',
-  'app_password_created',
-  'app_password_revoked',
-  'user_created',
-  'user_updated',
-  'user_password_reset',
-  'user_deleted',
-  'site_interval_set',
-  'site_interval_cleared',
-  'plugin_updated',
-  'plugin_removed',
-];
+/**
+ * The direction of text this app may have no words for: its own where it is shown as the server
+ * sent it, and the page's once translated, even when it starts with a host or a number.
+ */
+const sentDir = (shown: string, sent: string) => (shown === sent ? 'auto' : undefined);
+
+/** The audit log's filter: every event, under its name in the reader's language. */
+const eventItems = computed(() => [
+  { value: null, title: t('ops.allEvents') },
+  ...AUDIT_EVENTS.map((event) => ({ value: event, title: auditEventName(i18n, event) })).sort(
+    (a, b) => a.title.localeCompare(b.title, locale.value),
+  ),
+]);
 </script>
 
 <template>
@@ -259,9 +256,16 @@ const AUDIT_EVENTS = [
               :aria-label="t(`ops.severity.${alert.severity}`)"
             />
           </template>
-          <v-list-item-title class="text-wrap">{{ alert.summary }}</v-list-item-title>
+          <v-list-item-title class="text-wrap">
+            <span :dir="sentDir(alertText(i18n, alert, locale), alert.summary)">{{
+              alertText(i18n, alert, locale)
+            }}</span>
+          </v-list-item-title>
           <v-list-item-subtitle>
-            {{ alert.rule }} ·
+            <span :title="alert.rule" :dir="sentDir(alertRuleName(i18n, alert.rule), alert.rule)">{{
+              alertRuleName(i18n, alert.rule)
+            }}</span>
+            ·
             {{ t('ops.since', { when: formatRelative(alert.openedAt, locale) }) }}
           </v-list-item-subtitle>
         </v-list-item>
@@ -270,9 +274,18 @@ const AUDIT_EVENTS = [
         <h3 class="text-title-small mb-2">{{ t('ops.resolvedRecently') }}</h3>
         <v-list density="compact">
           <v-list-item v-for="alert in resolvedAlerts" :key="alert.id">
-            <v-list-item-title class="text-wrap">{{ alert.summary }}</v-list-item-title>
+            <v-list-item-title class="text-wrap">
+              <span :dir="sentDir(alertText(i18n, alert, locale), alert.summary)">{{
+                alertText(i18n, alert, locale)
+              }}</span>
+            </v-list-item-title>
             <v-list-item-subtitle>
-              {{ alert.rule }} ·
+              <span
+                :title="alert.rule"
+                :dir="sentDir(alertRuleName(i18n, alert.rule), alert.rule)"
+                >{{ alertRuleName(i18n, alert.rule) }}</span
+              >
+              ·
               {{
                 t('ops.resolvedAt', {
                   when: formatRelative(alert.resolvedAt ?? alert.lastSeenAt, locale),
@@ -434,7 +447,11 @@ const AUDIT_EVENTS = [
         </thead>
         <tbody>
           <tr v-for="job in jobs.data.value.jobs" :key="job.job">
-            <td>{{ job.job }}</td>
+            <td :title="job.job">
+              <span :dir="sentDir(jobName(i18n, job.job), job.job)">{{
+                jobName(i18n, job.job)
+              }}</span>
+            </td>
             <td class="text-end">{{ number(job.runs) }}</td>
             <td class="text-end" :class="{ 'text-error': job.failures > 0 }">
               {{ number(job.failures) }}
@@ -497,10 +514,7 @@ const AUDIT_EVENTS = [
     <template v-else-if="section === 'audit'">
       <v-select
         v-model="auditEvent"
-        :items="[
-          { value: null, title: t('ops.allEvents') },
-          ...AUDIT_EVENTS.map((event) => ({ value: event, title: event })),
-        ]"
+        :items="eventItems"
         :label="t('ops.event')"
         density="compact"
         hide-details
@@ -519,7 +533,11 @@ const AUDIT_EVENTS = [
         <tbody>
           <tr v-for="event in auditEvents" :key="event.id">
             <td class="text-body-small text-no-wrap">{{ formatDateTime(event.at, locale) }}</td>
-            <td>{{ event.event }}</td>
+            <td :title="event.event">
+              <span :dir="sentDir(auditEventName(i18n, event.event), event.event)">{{
+                auditEventName(i18n, event.event)
+              }}</span>
+            </td>
             <td>{{ event.userLogin ?? (event.details.login as string | undefined) ?? '–' }}</td>
             <td class="d-none d-sm-table-cell">{{ event.actorLogin ?? '' }}</td>
             <td class="d-none d-md-table-cell text-body-small" :title="event.userAgent ?? ''">

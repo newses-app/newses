@@ -15,7 +15,13 @@ import {
 import { createTestDatabase, type TestDatabase } from '../../test/database.ts';
 import { silentLogger, TEST_OPS_SETTINGS } from '../../test/fakes.ts';
 import type { AlertNotice, Notifier } from '../ports.ts';
-import { describeNotices, OpsChecker, type QueueBacklog, recordRefusedPlugins } from './check.ts';
+import {
+  describeNotices,
+  type Finding,
+  OpsChecker,
+  type QueueBacklog,
+  recordRefusedPlugins,
+} from './check.ts';
 
 let database: TestDatabase;
 let db: Db;
@@ -29,6 +35,10 @@ const notifier: Notifier = {
     return Promise.resolve();
   },
 };
+
+/** What each rule keeps for the web app to word its sentence with (`web/src/lib/ops-text.ts`). */
+const detailsByRule = (findings: Finding[]) =>
+  Object.fromEntries(findings.map((finding) => [finding.rule, finding.details]));
 
 const thisHour = sql`date_trunc('hour', now())`;
 
@@ -94,6 +104,11 @@ describe('OpsChecker', () => {
       'host.over_budget busy.example',
       'host.rate_limited limited.example',
     ]);
+    expect(detailsByRule(findings)).toEqual({
+      'host.failing': { requests: 10, failures: 8 },
+      'host.over_budget': { peakHourRequests: 51, budget: 50 },
+      'host.rate_limited': { rateLimited: 1 },
+    });
   });
 
   it('flags failing jobs, backlogs, and API errors', async () => {
@@ -118,6 +133,11 @@ describe('OpsChecker', () => {
       'jobs.backlog feed.fetch warning',
       'jobs.failing feed.fetch critical',
     ]);
+    expect(detailsByRule(findings)).toEqual({
+      'api.errors': { requests: 20, errors: 2 },
+      'jobs.backlog': { ready: 100 },
+      'jobs.failing': { runs: 5, failures: 2 },
+    });
   });
 
   it('flags feeds long overdue as stalled ingestion', async () => {
@@ -173,6 +193,11 @@ describe('OpsChecker', () => {
     expect(findings[0]?.summary).toBe(
       'The installed plugin old@1.0.0 was not loaded (incompatible): needs plugin API ^0.2',
     );
+    expect(findings[0]?.details).toEqual({
+      source: 'old@1.0.0',
+      reason: 'incompatible',
+      detail: 'needs plugin API ^0.2',
+    });
     expect(findings[1]?.details.detail).toHaveLength(1000);
     await recordRefusedPlugins(db, []);
     expect(await checker.evaluate()).toEqual([]);

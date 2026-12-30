@@ -1161,7 +1161,124 @@
     "account": "Cuenta",
     "by": "Por",
     "address": "Dirección",
-    "more": "Cargar más"
+    "more": "Cargar más",
+    "alertRules": {
+      "host": {
+        "rate_limited": "Sitio que limita solicitudes",
+        "over_budget": "Límite de solicitudes superado",
+        "failing": "Sitio con fallos"
+      },
+      "jobs": {
+        "failing": "Trabajo con fallos",
+        "backlog": "Trabajos acumulados"
+      },
+      "ingest": {
+        "stale": "Comprobación de fuentes detenida"
+      },
+      "api": {
+        "errors": "Errores de la API"
+      },
+      "plugin": {
+        "disabled": "Complemento desactivado",
+        "refused": "Complemento no cargado"
+      }
+    },
+    "alertSummaries": {
+      "host": {
+        "rate_limited": "{host} pidió reducir la frecuencia (429, o 503 con Retry-After)",
+        "over_budget": "{count} solicitudes a {host} en una hora (límite: {budget})",
+        "failing": "Falló el {share} de {count} solicitudes a {host} en 6 horas"
+      },
+      "jobs": {
+        "failing": "Fallaron {failures} de {count} ejecuciones de “{job}” en la última hora",
+        "backlog": "{count} trabajos de “{job}” esperan un worker"
+      },
+      "ingest": {
+        "stale": "{count} fuente lleva mucho retraso; puede que la comprobación de fuentes se haya detenido | {count} fuentes llevan mucho retraso; puede que la comprobación de fuentes se haya detenido"
+      },
+      "api": {
+        "errors": "Falló el {share} de {count} solicitudes a la API con un error del servidor en la última hora"
+      },
+      "plugin": {
+        "disabled": "El complemento {plugin} se desactivó tras {count} ejecuciones fallidas seguidas, la última {failure}",
+        "refused": {
+          "invalid": "El complemento instalado {source} no se cargó porque su definición no se puede usar: {detail}",
+          "incompatible": "El complemento instalado {source} no se cargó porque no es compatible con este servidor: {detail}",
+          "duplicate": "El complemento instalado {source} no se cargó porque otro complemento tiene su id: {detail}"
+        }
+      }
+    },
+    "jobNames": {
+      "feed": {
+        "fetch": "Comprobación de fuentes",
+        "favicon": "Iconos de fuentes"
+      },
+      "entry": {
+        "extract": "Texto completo"
+      },
+      "plugin": {
+        "dispatch": "Entregas de complementos (en cola)"
+      },
+      "digest": {
+        "send": "Envío de resúmenes",
+        "dispatch": "Puesta en cola de resúmenes pendientes"
+      },
+      "feeds": {
+        "dispatch": "Puesta en cola de fuentes pendientes",
+        "purge": "Limpieza de datos antiguos"
+      },
+      "push": {
+        "flush": "Mensajes push aplazados"
+      },
+      "plugins": {
+        "dispatch": "Entregas de complementos (programadas)"
+      },
+      "images": {
+        "keep": "Imágenes de artículos"
+      },
+      "auth": {
+        "prune": "Limpieza de sesiones caducadas"
+      },
+      "ops": {
+        "check": "Comprobación de alertas"
+      },
+      "archive": {
+        "compact": "Compactación del archivo"
+      }
+    },
+    "pluginJob": "Complemento {plugin}: {hook}",
+    "auditEvents": {
+      "login": "Inicio de sesión",
+      "login_failed": "Inicio de sesión fallido",
+      "login_throttled": "Inicio de sesión bloqueado por demasiados intentos",
+      "login_second_factor_required": "Segundo factor solicitado",
+      "logout": "Cierre de sesión",
+      "csrf_rejected": "Solicitud entre sitios rechazada",
+      "session_revoked": "Sesión finalizada",
+      "password_changed": "Contraseña cambiada",
+      "password_change_failed": "Cambio de contraseña fallido",
+      "two_factor_setup_started": "Configuración de dos factores iniciada",
+      "two_factor_enabled": "Autenticación de dos factores activada",
+      "two_factor_disabled": "Autenticación de dos factores desactivada",
+      "two_factor_failed": "Confirmación de dos factores fallida",
+      "recovery_codes_regenerated": "Nuevos códigos de recuperación",
+      "app_password_created": "Contraseña de aplicación creada",
+      "app_password_create_failed": "Creación de contraseña de aplicación fallida",
+      "app_password_revoked": "Contraseña de aplicación revocada",
+      "email_change_requested": "Cambio de dirección de correo solicitado",
+      "email_confirmed": "Dirección de correo confirmada",
+      "email_removed": "Dirección de correo quitada",
+      "user_created": "Usuario creado",
+      "user_updated": "Usuario modificado",
+      "user_password_reset": "Contraseña restablecida por un administrador",
+      "user_deleted": "Usuario eliminado",
+      "user_two_factor_reset": "Autenticación de dos factores restablecida por un administrador",
+      "theme_unpublished": "Publicación de tema retirada",
+      "site_interval_set": "Mínimo de un sitio establecido",
+      "site_interval_cleared": "Mínimo de un sitio quitado",
+      "plugin_updated": "Ajustes de complemento cambiados",
+      "plugin_removed": "Ajustes de complemento quitados"
+    }
   },
   "plugins": {
     "experimental": "Los complementos se ejecutan dentro del servidor con todos sus permisos, y la forma de escribirlos aún puede cambiar. Instala solo complementos de confianza.",

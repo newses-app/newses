@@ -1161,7 +1161,124 @@
     "account": "Konto",
     "by": "Von",
     "address": "Adresse",
-    "more": "Mehr laden"
+    "more": "Mehr laden",
+    "alertRules": {
+      "host": {
+        "rate_limited": "Website drosselt",
+        "over_budget": "Anfragebudget überschritten",
+        "failing": "Website schlägt fehl"
+      },
+      "jobs": {
+        "failing": "Job schlägt fehl",
+        "backlog": "Jobs im Rückstand"
+      },
+      "ingest": {
+        "stale": "Feed-Abruf stockt"
+      },
+      "api": {
+        "errors": "API-Fehler"
+      },
+      "plugin": {
+        "disabled": "Plugin ausgeschaltet",
+        "refused": "Plugin nicht geladen"
+      }
+    },
+    "alertSummaries": {
+      "host": {
+        "rate_limited": "{host} hat um weniger Anfragen gebeten (429 oder 503 mit Retry-After)",
+        "over_budget": "{count} Anfragen an {host} in einer Stunde (Budget: {budget})",
+        "failing": "{share} von {count} Anfragen an {host} sind in 6 Stunden fehlgeschlagen"
+      },
+      "jobs": {
+        "failing": "{failures} von {count} Läufen von „{job}“ sind in der letzten Stunde fehlgeschlagen",
+        "backlog": "{count} Jobs von „{job}“ warten auf einen Worker"
+      },
+      "ingest": {
+        "stale": "{count} Feed ist lange überfällig; der Feed-Abruf stockt möglicherweise | {count} Feeds sind lange überfällig; der Feed-Abruf stockt möglicherweise"
+      },
+      "api": {
+        "errors": "{share} von {count} API-Anfragen sind in der letzten Stunde mit einem Serverfehler fehlgeschlagen"
+      },
+      "plugin": {
+        "disabled": "Das Plugin {plugin} wurde nach {count} fehlgeschlagenen Ausführungen in Folge ausgeschaltet, die letzte {failure}",
+        "refused": {
+          "invalid": "Das installierte Plugin {source} wurde nicht geladen, weil seine Definition unbrauchbar ist: {detail}",
+          "incompatible": "Das installierte Plugin {source} wurde nicht geladen, weil es nicht zu diesem Server passt: {detail}",
+          "duplicate": "Das installierte Plugin {source} wurde nicht geladen, weil ein anderes Plugin seine ID hat: {detail}"
+        }
+      }
+    },
+    "jobNames": {
+      "feed": {
+        "fetch": "Feed-Abruf",
+        "favicon": "Feed-Symbole"
+      },
+      "entry": {
+        "extract": "Volltext"
+      },
+      "plugin": {
+        "dispatch": "Plugin-Zustellungen (Warteschlange)"
+      },
+      "digest": {
+        "send": "Versand der Übersichten",
+        "dispatch": "Einreihen fälliger Übersichten"
+      },
+      "feeds": {
+        "dispatch": "Einreihen fälliger Feeds",
+        "purge": "Aufräumen alter Daten"
+      },
+      "push": {
+        "flush": "Verzögerte Push-Nachrichten"
+      },
+      "plugins": {
+        "dispatch": "Plugin-Zustellungen (geplant)"
+      },
+      "images": {
+        "keep": "Artikelbilder"
+      },
+      "auth": {
+        "prune": "Aufräumen abgelaufener Anmeldungen"
+      },
+      "ops": {
+        "check": "Alarmprüfung"
+      },
+      "archive": {
+        "compact": "Archivkomprimierung"
+      }
+    },
+    "pluginJob": "Plugin {plugin}: {hook}",
+    "auditEvents": {
+      "login": "Anmeldung",
+      "login_failed": "Fehlgeschlagene Anmeldung",
+      "login_throttled": "Anmeldung nach zu vielen Versuchen gesperrt",
+      "login_second_factor_required": "Zweiter Faktor abgefragt",
+      "logout": "Abmeldung",
+      "csrf_rejected": "Websiteübergreifende Anfrage abgelehnt",
+      "session_revoked": "Sitzung beendet",
+      "password_changed": "Passwort geändert",
+      "password_change_failed": "Passwortänderung fehlgeschlagen",
+      "two_factor_setup_started": "Einrichtung der Zwei-Faktor-Authentifizierung begonnen",
+      "two_factor_enabled": "Zwei-Faktor-Authentifizierung eingeschaltet",
+      "two_factor_disabled": "Zwei-Faktor-Authentifizierung ausgeschaltet",
+      "two_factor_failed": "Zwei-Faktor-Bestätigung fehlgeschlagen",
+      "recovery_codes_regenerated": "Neue Wiederherstellungscodes",
+      "app_password_created": "App-Passwort erstellt",
+      "app_password_create_failed": "Erstellen eines App-Passworts fehlgeschlagen",
+      "app_password_revoked": "App-Passwort widerrufen",
+      "email_change_requested": "Änderung der E-Mail-Adresse angefordert",
+      "email_confirmed": "E-Mail-Adresse bestätigt",
+      "email_removed": "E-Mail-Adresse entfernt",
+      "user_created": "Konto erstellt",
+      "user_updated": "Konto geändert",
+      "user_password_reset": "Passwort durch Admin zurückgesetzt",
+      "user_deleted": "Konto gelöscht",
+      "user_two_factor_reset": "Zwei-Faktor-Authentifizierung durch Admin zurückgesetzt",
+      "theme_unpublished": "Theme-Veröffentlichung aufgehoben",
+      "site_interval_set": "Mindestintervall einer Website festgelegt",
+      "site_interval_cleared": "Mindestintervall einer Website entfernt",
+      "plugin_updated": "Plugin-Einstellungen geändert",
+      "plugin_removed": "Plugin-Einstellungen entfernt"
+    }
   },
   "plugins": {
     "experimental": "Plugins laufen im Server mit all seinen Zugriffsrechten, und die Art, wie sie geschrieben werden, kann sich noch ändern. Installiere nur Plugins, denen du vertraust.",

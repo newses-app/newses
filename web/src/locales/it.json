@@ -1161,7 +1161,124 @@
     "account": "Account",
     "by": "Da",
     "address": "Indirizzo",
-    "more": "Carica altri"
+    "more": "Carica altri",
+    "alertRules": {
+      "host": {
+        "rate_limited": "Sito che limita le richieste",
+        "over_budget": "Limite di richieste superato",
+        "failing": "Sito con errori"
+      },
+      "jobs": {
+        "failing": "Job con errori",
+        "backlog": "Job in arretrato"
+      },
+      "ingest": {
+        "stale": "Controllo dei feed bloccato"
+      },
+      "api": {
+        "errors": "Errori API"
+      },
+      "plugin": {
+        "disabled": "Plugin disattivato",
+        "refused": "Plugin non caricato"
+      }
+    },
+    "alertSummaries": {
+      "host": {
+        "rate_limited": "{host} ha chiesto di rallentare (429, o 503 con Retry-After)",
+        "over_budget": "{count} richieste a {host} in un'ora (limite: {budget})",
+        "failing": "Richieste a {host} non riuscite in 6 ore: {share} di {count}"
+      },
+      "jobs": {
+        "failing": "Esecuzioni di “{job}” non riuscite nell'ultima ora: {failures} di {count}",
+        "backlog": "{count} job di “{job}” in attesa di un worker"
+      },
+      "ingest": {
+        "stale": "{count} feed è molto in ritardo; il controllo dei feed potrebbe essersi bloccato | {count} feed sono molto in ritardo; il controllo dei feed potrebbe essersi bloccato"
+      },
+      "api": {
+        "errors": "Richieste API non riuscite nell'ultima ora per un errore del server: {share} di {count}"
+      },
+      "plugin": {
+        "disabled": "Il plugin {plugin} è stato disattivato dopo {count} esecuzioni non riuscite di seguito, l'ultima {failure}",
+        "refused": {
+          "invalid": "Il plugin installato {source} non è stato caricato perché la sua definizione è inutilizzabile: {detail}",
+          "incompatible": "Il plugin installato {source} non è stato caricato perché non è compatibile con questo server: {detail}",
+          "duplicate": "Il plugin installato {source} non è stato caricato perché un altro plugin ha il suo id: {detail}"
+        }
+      }
+    },
+    "jobNames": {
+      "feed": {
+        "fetch": "Controllo dei feed",
+        "favicon": "Icone dei feed"
+      },
+      "entry": {
+        "extract": "Testo completo"
+      },
+      "plugin": {
+        "dispatch": "Consegne dei plugin (in coda)"
+      },
+      "digest": {
+        "send": "Invio dei riepiloghi",
+        "dispatch": "Accodamento dei riepiloghi da inviare"
+      },
+      "feeds": {
+        "dispatch": "Accodamento dei feed da controllare",
+        "purge": "Pulizia dei dati vecchi"
+      },
+      "push": {
+        "flush": "Messaggi push rinviati"
+      },
+      "plugins": {
+        "dispatch": "Consegne dei plugin (pianificate)"
+      },
+      "images": {
+        "keep": "Immagini degli articoli"
+      },
+      "auth": {
+        "prune": "Pulizia delle sessioni scadute"
+      },
+      "ops": {
+        "check": "Controllo degli avvisi"
+      },
+      "archive": {
+        "compact": "Compattazione dell'archivio"
+      }
+    },
+    "pluginJob": "Plugin {plugin}: {hook}",
+    "auditEvents": {
+      "login": "Accesso",
+      "login_failed": "Accesso non riuscito",
+      "login_throttled": "Accesso bloccato per troppi tentativi",
+      "login_second_factor_required": "Secondo fattore richiesto",
+      "logout": "Uscita",
+      "csrf_rejected": "Richiesta tra siti rifiutata",
+      "session_revoked": "Sessione chiusa",
+      "password_changed": "Password cambiata",
+      "password_change_failed": "Cambio password non riuscito",
+      "two_factor_setup_started": "Configurazione dei due fattori avviata",
+      "two_factor_enabled": "Autenticazione a due fattori attivata",
+      "two_factor_disabled": "Autenticazione a due fattori disattivata",
+      "two_factor_failed": "Conferma a due fattori non riuscita",
+      "recovery_codes_regenerated": "Nuovi codici di recupero",
+      "app_password_created": "Password per app creata",
+      "app_password_create_failed": "Creazione della password per app non riuscita",
+      "app_password_revoked": "Password per app revocata",
+      "email_change_requested": "Cambio dell'indirizzo email richiesto",
+      "email_confirmed": "Indirizzo email confermato",
+      "email_removed": "Indirizzo email rimosso",
+      "user_created": "Utente creato",
+      "user_updated": "Utente modificato",
+      "user_password_reset": "Password reimpostata da un amministratore",
+      "user_deleted": "Utente eliminato",
+      "user_two_factor_reset": "Autenticazione a due fattori reimpostata da un amministratore",
+      "theme_unpublished": "Pubblicazione del tema annullata",
+      "site_interval_set": "Minimo di un sito impostato",
+      "site_interval_cleared": "Minimo di un sito rimosso",
+      "plugin_updated": "Impostazioni del plugin modificate",
+      "plugin_removed": "Impostazioni del plugin rimosse"
+    }
   },
   "plugins": {
     "experimental": "I plugin vengono eseguiti nel server con tutti i suoi accessi, e il modo in cui si scrivono può ancora cambiare. Installa solo plugin di cui ti fidi.",
