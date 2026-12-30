@@ -1,3 +1,4 @@
+import type { AlertRule } from '@newses/shared';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.ts';
 import { opsAlerts, opsState, pluginSettings } from '../../db/schema.ts';
@@ -8,10 +9,12 @@ export type AlertSeverity = AlertNotice['severity'];
 
 /** A condition the check found; it keeps an alert open while it holds. */
 export interface Finding {
-  rule: string;
+  rule: AlertRule;
   subject: string;
   severity: AlertSeverity;
+  /** In English, for alert emails and clients without a sentence of their own for the rule. */
   summary: string;
+  /** The values the web app words its own sentence with (`web/src/lib/ops-text.ts`). */
   details: Record<string, unknown>;
 }
 
@@ -338,10 +341,10 @@ export class OpsChecker {
       })
       .from(pluginSettings)
       .where(eq(pluginSettings.disabledReason, 'failures'));
-    const disabled = rows.map((row) => ({
+    const disabled = rows.map((row): Finding => ({
       rule: 'plugin.disabled',
       subject: row.pluginId,
-      severity: 'warning' as const,
+      severity: 'warning',
       summary: `The plugin ${row.pluginId} was turned off after ${String(row.failures)} failed runs in a row (last: ${row.lastFailure ?? 'unknown'})`,
       details: { failures: row.failures, lastFailure: row.lastFailure },
     }));

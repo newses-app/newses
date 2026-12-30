@@ -1,3 +1,4 @@
+import type { AuditEventName } from '@newses/shared';
 import type { FastifyRequest } from 'fastify';
 import type { AuditLog } from '../core/ops/audit.ts';
 
@@ -8,37 +9,7 @@ declare module 'fastify' {
   }
 }
 
-export type SecurityEvent =
-  | 'login'
-  | 'login_failed'
-  | 'login_throttled'
-  | 'login_second_factor_required'
-  | 'logout'
-  | 'csrf_rejected'
-  | 'session_revoked'
-  | 'password_changed'
-  | 'password_change_failed'
-  | 'two_factor_setup_started'
-  | 'two_factor_enabled'
-  | 'two_factor_disabled'
-  | 'two_factor_failed'
-  | 'recovery_codes_regenerated'
-  | 'app_password_created'
-  | 'app_password_create_failed'
-  | 'app_password_revoked'
-  | 'email_change_requested'
-  | 'email_confirmed'
-  | 'email_removed'
-  | 'user_created'
-  | 'user_updated'
-  | 'user_password_reset'
-  | 'user_deleted'
-  | 'user_two_factor_reset'
-  | 'theme_unpublished'
-  | 'site_interval_set'
-  | 'site_interval_cleared'
-  | 'plugin_updated'
-  | 'plugin_removed';
+export type SecurityEvent = AuditEventName;
 
 const WARN = new Set<SecurityEvent>([
   'login_failed',

@@ -30,7 +30,7 @@
 - Write a literal `@`, `|`, or `{` as `{'@'}`.
 - Linked messages (`@:key`) only in `web`: the server and desktop show messages without vue-i18n.
 - In `server` and `desktop`, English plural messages have the registry's English forms, as zero is a separate key.
-- Not translated: the name Newses, search operators, the parser's explanation in `{detail}`, API `message`, the CLI, the compatibility APIs, operator alerts, the project site, and the downloads page.
+- Not translated: the name Newses, search operators, the explanations of the parser and of refused plugins in `{detail}`, API `message`, the CLI, the compatibility APIs, alert emails and SNS notices, the project site, and the downloads page.
 
 ## Pseudo-locales
 

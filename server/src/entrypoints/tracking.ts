@@ -1,3 +1,4 @@
+import type { JobName } from '@newses/shared';
 import { type Link, SpanKind } from '@opentelemetry/api';
 import type { OpsRecorder } from '../core/ops/recorder.ts';
 import { getInstruments, withSpan } from '../telemetry/index.ts';
@@ -8,7 +9,7 @@ import { getInstruments, withSpan } from '../telemetry/index.ts';
  */
 export function trackRun<T>(
   ops: Pick<OpsRecorder, 'recordJob'>,
-  name: string,
+  name: JobName,
   run: () => Promise<T>,
   options: { kind?: 'job' | 'task'; links?: Link[] } = {},
 ): Promise<T> {

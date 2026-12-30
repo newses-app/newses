@@ -1161,7 +1161,124 @@
     "account": "Account",
     "by": "By",
     "address": "Address",
-    "more": "Load more"
+    "more": "Load more",
+    "alertRules": {
+      "host": {
+        "rate_limited": "Site rate limiting",
+        "over_budget": "Over the request budget",
+        "failing": "Site failing"
+      },
+      "jobs": {
+        "failing": "Job failing",
+        "backlog": "Job backlog"
+      },
+      "ingest": {
+        "stale": "Feed checks stalled"
+      },
+      "api": {
+        "errors": "API errors"
+      },
+      "plugin": {
+        "disabled": "Plugin turned off",
+        "refused": "Plugin not loaded"
+      }
+    },
+    "alertSummaries": {
+      "host": {
+        "rate_limited": "{host} asked us to slow down (429, or 503 with Retry-After)",
+        "over_budget": "{count} requests to {host} in one hour (budget {budget})",
+        "failing": "{share} of {count} requests to {host} failed in 6 hours"
+      },
+      "jobs": {
+        "failing": "{failures} of {count} runs of “{job}” failed in the last hour",
+        "backlog": "{count} jobs of “{job}” are waiting for a worker"
+      },
+      "ingest": {
+        "stale": "{count} feed is long overdue; feed checks may have stalled | {count} feeds are long overdue; feed checks may have stalled"
+      },
+      "api": {
+        "errors": "{share} of {count} API requests failed with a server error in the last hour"
+      },
+      "plugin": {
+        "disabled": "The plugin {plugin} was turned off after {count} failed runs in a row, the last {failure}",
+        "refused": {
+          "invalid": "The installed plugin {source} was not loaded because its definition is unusable: {detail}",
+          "incompatible": "The installed plugin {source} was not loaded because it does not fit this server: {detail}",
+          "duplicate": "The installed plugin {source} was not loaded because another plugin has its id: {detail}"
+        }
+      }
+    },
+    "jobNames": {
+      "feed": {
+        "fetch": "Feed checks",
+        "favicon": "Feed icons"
+      },
+      "entry": {
+        "extract": "Full text"
+      },
+      "plugin": {
+        "dispatch": "Plugin deliveries (queued)"
+      },
+      "digest": {
+        "send": "Sending digests",
+        "dispatch": "Queuing due digests"
+      },
+      "feeds": {
+        "dispatch": "Queuing due feeds",
+        "purge": "Cleaning up old data"
+      },
+      "push": {
+        "flush": "Delayed push messages"
+      },
+      "plugins": {
+        "dispatch": "Plugin deliveries (scheduled)"
+      },
+      "images": {
+        "keep": "Article images"
+      },
+      "auth": {
+        "prune": "Cleaning up expired sign-ins"
+      },
+      "ops": {
+        "check": "Alert check"
+      },
+      "archive": {
+        "compact": "Archive compaction"
+      }
+    },
+    "pluginJob": "Plugin {plugin}: {hook}",
+    "auditEvents": {
+      "login": "Sign-in",
+      "login_failed": "Failed sign-in",
+      "login_throttled": "Sign-in blocked after too many attempts",
+      "login_second_factor_required": "Second factor asked for",
+      "logout": "Sign-out",
+      "csrf_rejected": "Cross-site request refused",
+      "session_revoked": "Session ended",
+      "password_changed": "Password changed",
+      "password_change_failed": "Password change failed",
+      "two_factor_setup_started": "Two-factor setup started",
+      "two_factor_enabled": "Two-factor authentication turned on",
+      "two_factor_disabled": "Two-factor authentication turned off",
+      "two_factor_failed": "Two-factor confirmation failed",
+      "recovery_codes_regenerated": "New recovery codes",
+      "app_password_created": "App password created",
+      "app_password_create_failed": "App password creation failed",
+      "app_password_revoked": "App password revoked",
+      "email_change_requested": "Email address change requested",
+      "email_confirmed": "Email address confirmed",
+      "email_removed": "Email address removed",
+      "user_created": "User created",
+      "user_updated": "User changed",
+      "user_password_reset": "Password reset by an admin",
+      "user_deleted": "User deleted",
+      "user_two_factor_reset": "Two-factor authentication reset by an admin",
+      "theme_unpublished": "Theme unpublished",
+      "site_interval_set": "Site minimum set",
+      "site_interval_cleared": "Site minimum removed",
+      "plugin_updated": "Plugin settings changed",
+      "plugin_removed": "Plugin settings removed"
+    }
   },
   "plugins": {
     "experimental": "Plugins run inside the server with all its access, and the way they are written may still change. Install only plugins you trust.",
