@@ -341,8 +341,8 @@ importers:
   web:
     dependencies:
       '@fontsource/courier-prime':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/ibm-plex-mono':
         specifier: ^5.3.2
         version: 5.3.2
@@ -1672,8 +1672,8 @@ packages:
   '@fastify/swagger@9.10.0':
     resolution: {integrity: sha512-29BHpYYAApaxRmdi/yFFmVNihO//RpNl2OkJmkAKsThioo/j4E110DwWDCzje75NlHS/n0YsbnJt7boJfJG4dA==}
 
-  '@fontsource/courier-prime@5.3.1':
-    resolution: {integrity: sha512-IsBDcWOzJV5BeOjIN/kv0/DMTLWgRNidVXoR6lceeKNnUzQxQQ3vPgituqXqCAjts3iicyE9KT/hWBV6+JwdAw==}
+  '@fontsource/courier-prime@6.0.0':
+    resolution: {integrity: sha512-XsQRKUyDvMLJbXp1El3ZxzwARaiViGvYIQeVVuacFrWVNzi0pHLAXynsFbKaPK0kzXC8LcyeUpDuJwBjYKAoFA==}
 
   '@fontsource/ibm-plex-mono@5.3.2':
     resolution: {integrity: sha512-FTiS2Eikv25AeMo5qslJhEAV4VWzREQE37VzgXCd3ekccNCGaegEhJdj+rPTvAIxNbshImF1GzOcLFQR9d6T/w==}
@@ -7915,7 +7915,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@fontsource/courier-prime@5.3.1': {}
+  '@fontsource/courier-prime@6.0.0': {}
 
   '@fontsource/ibm-plex-mono@5.3.2': {}
 
