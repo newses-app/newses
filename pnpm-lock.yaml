@@ -350,8 +350,8 @@ importers:
         specifier: ^5.3.1
         version: 5.3.1
       '@fontsource/patrick-hand':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       '@mdi/js':
         specifier: ^7.4.47
         version: 7.4.47
@@ -1681,8 +1681,8 @@ packages:
   '@fontsource/oswald@5.3.1':
     resolution: {integrity: sha512-O361rZh0GFNCui7R9o8i2meojQS0u5INNqZdSk5hQ0lRRmoz5Ua4Q8qu2Bl2F97R7rz7oupTsQPeUW4rEwFPSw==}
 
-  '@fontsource/patrick-hand@5.3.1':
-    resolution: {integrity: sha512-09gcMbAZtSC6L2zNQbG8gzk/F/899zlTAHTaKZk0J3YepQf0q1XLgWlWztijKfXyg/wTOG2psBgsMd+aPMAkAw==}
+  '@fontsource/patrick-hand@6.0.0':
+    resolution: {integrity: sha512-XXBQWW7Z5AddyJGZPzmRvYERl+fOnmjibuem1Hr7aclbGbRVMlXtxhtOQBLByc/FE+VAFAGZVc7Nb1lEFLcosA==}
 
   '@grpc/grpc-js@1.14.7':
     resolution: {integrity: sha512-W4W/fcBMGRVtG6dW2c7cw2mnpS3hvbBd+oQXjh2iYFTZDk1JJmcNqkM5KSaPubQpamlUUurrlb7G1s9NJeERmQ==}
@@ -7921,7 +7921,7 @@ snapshots:
 
   '@fontsource/oswald@5.3.1': {}
 
-  '@fontsource/patrick-hand@5.3.1': {}
+  '@fontsource/patrick-hand@6.0.0': {}
 
   '@grpc/grpc-js@1.14.7':
     dependencies:
